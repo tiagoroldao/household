@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
- * A product: its price at each store, over time, every purchase, and its
- * details (aliases, merging a duplicate into it).
+ * A product: its price at each store, over time, every purchase, what
+ * each chain prints for it, and its details (search words, merging a
+ * duplicate into it).
  */
 import { ref } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import { Link } from '@adonisjs/inertia/vue'
-import type { ProductPrices, ProductRow } from '@shared/views'
+import type { ProductPrices, ProductRow, ReceiptNameView } from '@shared/views'
 import { SIZE_UNITS } from '@shared/statuses'
 import { urlFor } from '~/client'
 import { formatDate, money, perUnit } from '~/lib/format'
@@ -27,7 +28,7 @@ import Textarea from '~/components/ui/textarea.vue'
 
 defineOptions({ layout: AppLayout })
 
-const props = defineProps<{ prices: ProductPrices }>()
+const props = defineProps<{ prices: ProductPrices; receiptNames: ReceiptNameView[] }>()
 
 const p = props.prices.product
 const subtitle = [p.brand, p.sizeValue ? `${p.sizeValue}${p.sizeUnit ?? ''}` : null, p.category]
@@ -144,6 +145,19 @@ function merge(duplicate: ProductRow) {
       </List>
     </Section>
 
+    <Section v-if="receiptNames.length" title="On receipts">
+      <List>
+        <ListRow v-for="r in receiptNames" :key="r.id">
+          <div class="min-w-0 flex-1">
+            <div class="font-mono text-sm">{{ r.text }}</div>
+            <div class="text-sm text-muted-foreground">
+              {{ r.where }}<span v-if="r.note"> · {{ r.note }}</span>
+            </div>
+          </div>
+        </ListRow>
+      </List>
+    </Section>
+
     <Section title="Manage">
       <Button v-if="!editing" variant="outline" class="w-fit" @click="editing = true"
         >Edit product</Button
@@ -173,9 +187,9 @@ function merge(duplicate: ProductRow) {
             </Field>
           </div>
           <Field
-            label="Receipt aliases"
+            label="Search words"
             for="aliases"
-            hint="One per line: how receipts print this product"
+            hint="One per line: other names to find this product by"
           >
             <Textarea id="aliases" v-model="form.aliasesText" rows="3" />
           </Field>

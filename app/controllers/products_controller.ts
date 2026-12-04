@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { productSearchValidator, productValidator } from '#validators/catalogue'
 import { listProducts, mergeProducts, updateProduct } from '#services/catalogue'
 import { productPrices } from '#services/prices'
+import { listReceiptNames } from '#services/receipt_names'
 
 export default class ProductsController {
   async index({ inertia, request }: HttpContext) {
@@ -18,7 +19,10 @@ export default class ProductsController {
   }
 
   async show({ inertia, params }: HttpContext) {
-    return inertia.render('products/show', { prices: await productPrices(params.id) })
+    return inertia.render('products/show', {
+      prices: await productPrices(params.id),
+      receiptNames: await listReceiptNames({ productId: Number(params.id) }),
+    })
   }
 
   async update({ request, params, response }: HttpContext) {

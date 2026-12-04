@@ -1,4 +1,4 @@
-import type { TripPriceReport, ProductView } from '#shared/views'
+import type { ProductView, ReceiptNameConflict, TripPriceReport } from '#shared/views'
 import { round } from '#shared/unit_prices'
 import {
   checkOffShoppingList,
@@ -29,6 +29,12 @@ export interface ParsedReceipt {
 export interface ParsedReceiptResult {
   savedLines: number
   createdProducts: Pick<ProductView, 'id' | 'name'>[]
+  /**
+   * Lines whose text already means another product at this chain: saved as
+   * given, but the receipt name was left unchanged. Resolve each one with the
+   * user, then set_receipt_name with override, or fix the line.
+   */
+  receiptNameConflicts: ReceiptNameConflict[]
   sumOfLines: number
   totalAmount: number | null
   /** Sum of lines minus the printed total, when they differ by more than a cent */
@@ -51,9 +57,14 @@ export async function saveParsedReceipt(input: ParsedReceipt): Promise<ParsedRec
     date: input.date,
     totalAmount: input.totalAmount,
   })
-  const { createdProducts } = await recordPurchases(tripId, input.receiptId ?? null, input.items, {
-    replace: input.replace ?? true,
-  })
+  const { createdProducts, receiptNameConflicts } = await recordPurchases(
+    tripId,
+    input.receiptId ?? null,
+    input.items,
+    {
+      replace: input.replace ?? true,
+    }
+  )
   if (input.receiptId !== undefined && input.notes) {
     await setReceiptStatus(input.receiptId, 'parsed', input.notes)
   }
@@ -63,6 +74,7 @@ export async function saveParsedReceipt(input: ParsedReceipt): Promise<ParsedRec
   return {
     savedLines: input.items.length,
     createdProducts: createdProducts.map((p) => ({ id: p.id, name: p.name })),
+    receiptNameConflicts,
     sumOfLines,
     totalAmount: total,
     totalMismatch:

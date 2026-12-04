@@ -1,0 +1,48 @@
+import { CATEGORIES } from '#shared/statuses'
+
+/**
+ * How to keep Basket's data consistent, for every model and session that
+ * uses it: served by the get_guidelines tool, the basket://guidelines
+ * resource and the process_receipts prompt, and pointed to by the
+ * handshake instructions (app/mcp/instructions.ts). Each rule is here
+ * because getting it wrong spoils price comparisons for later sessions.
+ */
+export const GUIDELINES = `# Basket guidelines
+
+Many models and sessions write to the same Basket. Follow these rules so the data stays consistent, and prefer asking the user to guessing whenever a guess would end up in the catalogue.
+
+## Products
+
+- One product is one thing whose price is worth comparing over time and across stores: generic name + brand + package size ("Whole milk", Granarolo, 1 l).
+- Variants are separate products: sizes (nappies size 5 vs size 7), flavours, fat content, organic or not, pack counts. Put the variant in the name: "Baby Dry nappies, size 5".
+- Never give two different receipt texts the same product only because they look alike or cost the same. Two texts on one receipt usually mean two different things. If they could be variants and nothing tells them apart, ask the user.
+- Before creating a product, search_products for it: reuse it if it is the same thing, including at another chain (a chain's text for it becomes a receipt name).
+- Name products in the language the existing catalogue uses (check search_products); keep names generic, the brand in "brand".
+- Categories: ${CATEGORIES.join(', ')}.
+- Package size: only what the receipt prints or the user confirms. Leave it empty rather than guess.
+
+## Receipt lines
+
+- rawText is the line exactly as printed. lineTotal is what was paid, after discounts; a discount printed under an item is folded into it (discount field), not saved as a line.
+- The same text printed on several lines is the same item bought several times: save one line, quantity = the count, lineTotal = the sum. Different texts are never combined.
+- Loose and counter goods (meat, cheese, fruit) are compared per kg: unit "kg" with the weight as quantity. If the receipt doesn't print the weight, ask the user; if they don't know, save it as 1 piece, and never invent a weight.
+- Keep lines with no product value (bags, deposits) so the lines add up to the total, as a "Shopping bag" or similar Household product.
+- The lines must add up to the printed total. If they don't, say so rather than adjusting a line to fit.
+
+## Stores and chains
+
+- A store is a branch ("Emisfero Vittorio Veneto"); its chain ("Emisfero") groups branches that print the same receipts. Always give the chain when creating a store.
+- Chain notes (chainNotes in find_store and get_receipt_image) say how that chain's receipts print things: read them before reading a receipt. When you learn something that will help the next reader, add it with update_chain. Examples: "Repeated items print as separate lines, never 'x2'", "Weights of counter goods are not printed", "Discounts print as 'SCONTO' under the item".
+- Update notes by rewriting the whole text: read the current notes, keep what is still true.
+
+## Receipt names
+
+- A receipt name is what a text printed at a chain means: a product, and a note for what the receipt doesn't print. match_receipt_lines returns it as receiptName: trust it, and follow its note.
+- When the user explains a line ("XXL is size 7"), record it with set_receipt_name and a note, so no later session has to ask again.
+- A conflict (a text that already means another product at this chain) is never resolved silently: show the user both, ask which is right, then fix the line or override.
+
+## Working with the user
+
+- Ask for everything you need in one go, not line by line.
+- Report what you saved: lines, total, new products, anything you were unsure of, and the price report's rises and cheaper stores.
+`

@@ -4,6 +4,7 @@ import { RECEIPT_STATUSES } from '#shared/statuses'
 import { getReceipt, getTrip, pendingReceipts, setReceiptStatus } from '#services/trips'
 import { receiptForLLM } from '#services/receipt_images'
 import { saveParsedReceipt } from '#services/receipt_parsing'
+import { getStore } from '#services/catalogue'
 import { handler, toolError } from '#mcp/tool'
 import { date, id, purchaseInput } from '#mcp/schemas'
 
@@ -36,12 +37,15 @@ export function registerReceiptTools(server: McpServer) {
         const receipt = await getReceipt(receiptId)
         const trip = await getTrip(receipt.tripId)
         const parts = await receiptForLLM(receipt.fileName, { rotate })
+        const store = trip.storeId ? await getStore(trip.storeId) : null
         const about = {
           receiptId,
           tripId: trip.id,
           status: receipt.status,
           tripDate: trip.date,
           tripStore: trip.storeName,
+          chain: store?.chain ?? null,
+          chainNotes: store?.chainNotes ?? null,
           tripNotes: trip.notes,
           parts: parts.length,
         }

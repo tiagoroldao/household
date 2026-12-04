@@ -1,53 +1,99 @@
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Store from '#models/store'
+import Chain from '#models/chain'
 import Product from '#models/product'
 import ListItem from '#models/list_item'
 import Purchase from '#models/purchase'
-import { CANDIDATE_SCORE, hasAlias, productScore, similarity } from '#shared/matching'
+import { CANDIDATE_SCORE, normalize, productScore, similarity } from '#shared/matching'
 import { formatSize, round } from '#shared/unit_prices'
 import type { SizeUnit } from '#shared/statuses'
-import type { ProductRow, ReceiptLineMatch, StoreView } from '#shared/views'
+import type { ChainView, ProductRow, ReceiptLineMatch, StoreView } from '#shared/views'
 import { productView, storeView } from '#services/views'
+import {
+  listReceiptNames,
+  lookupReceiptNames,
+  moveReceiptNames,
+  scopeOf,
+} from '#services/receipt_names'
 
 /**
- * The catalogue: Stores and Products, with the aliases they learn from
- * receipts, fuzzy search and matching of receipt lines.
+ * The catalogue: Stores and Products, fuzzy search, and matching of receipt
+ * lines (through receipt names, services/receipt_names.ts). A product's
+ * aliases are search words ("latte", "milk"), not receipt texts.
  */
 
-// ---------- stores ----------
+// ---------- stores and chains ----------
 
 export interface StoreInput {
   name: string
+  /** The chain's name: an existing chain (spaces and case ignored), or a new one */
   chain?: string | null
   location?: string | null
   aliases?: string[]
 }
 
+function storeQuery() {
+  return Store.query().preload('chain').orderBy('name')
+}
+
 export async function listStores(): Promise<StoreView[]> {
-  const stores = await Store.query().orderBy('name')
+  const stores = await storeQuery()
   return stores.map(storeView)
 }
 
 export async function getStore(id: number): Promise<StoreView> {
-  return storeView(await Store.findOrFail(id))
+  const store = await storeQuery().where('id', id).firstOrFail()
+  return storeView(store)
+}
+
+/** The chain of this name, created if new; null for no chain */
+async function chainIdFor(name: string | null | undefined) {
+  const trimmed = name?.trim()
+  if (!trimmed) return null
+  const chains = await Chain.all()
+  const existing = chains.find((c) => normalize(c.name) === normalize(trimmed))
+  if (existing) return existing.id
+  const created = await Chain.create({ name: trimmed })
+  return created.id
 }
 
 export async function createStore(input: StoreInput): Promise<StoreView> {
   const store = await Store.create({
     name: input.name,
-    chain: input.chain ?? null,
+    chainId: await chainIdFor(input.chain),
     location: input.location ?? null,
     aliases: input.aliases ?? [],
   })
-  return storeView(store)
+  return getStore(store.id)
 }
 
 export async function updateStore(id: number, input: Partial<StoreInput>): Promise<StoreView> {
   const store = await Store.findOrFail(id)
-  store.merge(definedOnly(input))
+  const { chain, ...rest } = definedOnly(input)
+  store.merge(rest)
+  if (chain !== undefined) store.chainId = await chainIdFor(chain)
   await store.save()
-  return storeView(store)
+  return getStore(id)
+}
+
+export async function listChains(): Promise<ChainView[]> {
+  const chains = await Chain.query().preload('stores').orderBy('name')
+  return chains.map((c) => ({
+    id: c.id,
+    name: c.name,
+    notes: c.notes,
+    stores: c.stores.map((st) => ({ id: st.id, name: st.name })),
+  }))
+}
+
+/** Rename a chain, or replace its notes (null clears them) */
+export async function updateChain(id: number, input: { name?: string; notes?: string | null }) {
+  const chain = await Chain.findOrFail(id)
+  chain.merge(definedOnly(input))
+  await chain.save()
+  const chains = await listChains()
+  return chains.find((c) => c.id === id)!
 }
 
 /** Stores matching a name as printed on a receipt header, best first */
@@ -138,18 +184,10 @@ export async function updateProduct(id: number, input: Partial<ProductInput>) {
   return productView(product)
 }
 
-/** Learn a receipt text for a product, unless it already knows it */
-export async function addProductAlias(id: number, alias: string, trx?: TransactionClientContract) {
-  if (!alias) return
-  const product = await Product.findOrFail(id, { client: trx })
-  if (hasAlias(product.aliases, alias)) return
-  product.aliases = [...product.aliases, alias]
-  await product.save()
-}
-
 /**
- * Merge a duplicate product into another: its purchases, list items and
- * aliases (and its name, as an alias) move over, then it is deleted.
+ * Merge a duplicate product into another: its purchases, list items,
+ * receipt names and aliases (and its name, as an alias) move over, then it
+ * is deleted.
  */
 export async function mergeProducts(intoId: number, fromId: number) {
   if (intoId === fromId) throw new Error('A product cannot be merged into itself')
@@ -158,6 +196,7 @@ export async function mergeProducts(intoId: number, fromId: number) {
     const from = await Product.findOrFail(fromId, { client: trx })
     await Purchase.query({ client: trx }).where('product_id', fromId).update({ product_id: intoId })
     await ListItem.query({ client: trx }).where('product_id', fromId).update({ product_id: intoId })
+    await moveReceiptNames(fromId, intoId, trx)
     into.aliases = [...new Set([...into.aliases, ...from.aliases, from.name])]
     await into.save()
     await from.delete()
@@ -166,58 +205,41 @@ export async function mergeProducts(intoId: number, fromId: number) {
 }
 
 /**
- * For each receipt line, the product it was saved as before (preferring
- * this store) and fuzzy candidates by name and aliases.
+ * For each receipt line: what it means at the store's chain (the answer,
+ * with its note), the same text at other chains (hints), and fuzzy product
+ * candidates by name, aliases and receipt names.
  */
 export async function matchReceiptLines(
   lines: string[],
   storeId?: number | null
 ): Promise<ReceiptLineMatch[]> {
   const products = await listProducts()
-  const byId = new Map(products.map((p) => [p.id, p]))
-  const out: ReceiptLineMatch[] = []
-  for (const line of lines) {
-    const known = await db
-      .from('purchases')
-      .join('trips', 'trips.id', 'purchases.trip_id')
-      .whereNotNull('purchases.product_id')
-      .whereRaw('lower(trim(purchases.raw_text)) = lower(trim(?))', [line])
-      .groupBy('purchases.product_id')
-      .select(
-        'purchases.product_id',
-        db.raw('COUNT(*) AS n'),
-        db.raw('MAX(CASE WHEN trips.store_id = ? THEN 1 ELSE 0 END) AS same_store', [storeId ?? -1])
-      )
-      .orderBy([
-        { column: 'same_store', order: 'desc' },
-        { column: 'n', order: 'desc' },
-      ])
-      .first()
-    const knownProduct = known ? byId.get(known.product_id) : undefined
-    out.push({
-      line,
-      knownMatch: knownProduct
-        ? {
-            productId: knownProduct.id,
-            name: knownProduct.name,
-            timesSeen: Number(known.n),
-            sameStore: Boolean(known.same_store),
-          }
-        : null,
-      candidates: products
-        .map((p) => ({
-          id: p.id,
-          name: p.name,
-          brand: p.brand,
-          size: formatSize(p),
-          score: round(productScore(line, p)),
-        }))
-        .filter((c) => c.score >= CANDIDATE_SCORE)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 5),
-    })
+  const scope = storeId ? await scopeOf(storeId) : null
+  const lookup = await lookupReceiptNames(lines, scope?.scope ?? null)
+  const textsByProduct = new Map<number, string[]>()
+  for (const r of await listReceiptNames()) {
+    textsByProduct.set(r.productId, [...(textsByProduct.get(r.productId) ?? []), r.text])
   }
-  return out
+  return lines.map((line) => ({
+    line,
+    ...lookup(line),
+    candidates: products
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        brand: p.brand,
+        size: formatSize(p),
+        score: round(
+          Math.max(
+            productScore(line, p),
+            ...(textsByProduct.get(p.id) ?? []).map((t) => similarity(line, t))
+          )
+        ),
+      }))
+      .filter((c) => c.score >= CANDIDATE_SCORE)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5),
+  }))
 }
 
 /** Drop the keys left undefined, so `merge` only changes what was given */

@@ -13,11 +13,14 @@ import type {
   PendingReceipt,
   ProductView,
   PurchaseView,
+  ReceiptNameConflict,
+  ReceiptNameResult,
   TripSummary,
   TripView,
 } from '#shared/views'
 import { isoDate, purchaseView, receiptView } from '#services/views'
-import { addProductAlias, createProduct, definedOnly, type ProductInput } from '#services/catalogue'
+import { createProduct, definedOnly, type ProductInput } from '#services/catalogue'
+import { setReceiptName } from '#services/receipt_names'
 import { deleteReceiptFile } from '#services/receipt_images'
 
 /**
@@ -203,11 +206,15 @@ export interface PurchaseInput {
   lineTotal: number
   /** As a positive number */
   discount?: number
+  /** Repoint this text's receipt name at the chain if it means another product */
+  overrideReceiptName?: boolean
 }
 
 /**
  * Save parsed receipt lines on a Trip. New products are created when asked,
- * and each line's raw text is learnt as an alias of its product. With
+ * and each line's text is learnt as a receipt name at the Trip's store
+ * chain; a text that already means another product there is reported as a
+ * conflict and left unchanged, unless the line asks to override it. With
  * `replace`, the lines saved before for the same receipt (or the whole Trip
  * when there is no receipt) are replaced.
  */
@@ -216,9 +223,14 @@ export async function recordPurchases(
   receiptId: number | null,
   items: PurchaseInput[],
   opts: { replace?: boolean } = {}
-): Promise<{ trip: TripView; createdProducts: ProductView[] }> {
-  await Trip.findOrFail(tripId)
+): Promise<{
+  trip: TripView
+  createdProducts: ProductView[]
+  receiptNameConflicts: ReceiptNameConflict[]
+}> {
+  const { storeId } = await Trip.findOrFail(tripId)
   const createdProducts: ProductView[] = []
+  const receiptNameConflicts: ReceiptNameConflict[] = []
   await db.transaction(async (trx) => {
     if (opts.replace) {
       const old = Purchase.query({ client: trx }).where('trip_id', tripId)
@@ -230,15 +242,17 @@ export async function recordPurchases(
       if (productId !== null) {
         await Product.findOrFail(productId, { client: trx })
       } else if (item.newProduct) {
-        const aliases = [
-          ...(item.newProduct.aliases ?? []),
-          ...(item.rawText ? [item.rawText] : []),
-        ]
-        const product = await createProduct({ ...item.newProduct, aliases }, trx)
+        const product = await createProduct(item.newProduct, trx)
         productId = product.id
         createdProducts.push(product)
       }
-      if (productId !== null && item.rawText) await addProductAlias(productId, item.rawText, trx)
+      if (productId !== null && item.rawText && storeId !== null) {
+        const learnt = await setReceiptName(
+          { storeId, text: item.rawText, productId, override: item.overrideReceiptName },
+          { client: trx }
+        )
+        if (learnt.status === 'conflict') receiptNameConflicts.push(learnt.conflict)
+      }
       const quantity = item.quantity ?? 1
       const discount = item.discount ?? 0
       await Purchase.create(
@@ -249,7 +263,7 @@ export async function recordPurchases(
           rawText: item.rawText ?? null,
           quantity,
           unit: item.unit ?? 'pcs',
-          unitPrice: item.unitPrice ?? round((item.lineTotal + discount) / quantity, 4),
+          unitPrice: item.unitPrice ?? derivedUnitPrice(item.lineTotal, discount, quantity),
           lineTotal: item.lineTotal,
           discount,
         },
@@ -259,21 +273,49 @@ export async function recordPurchases(
   })
   if (receiptId !== null) await setReceiptStatus(receiptId, 'parsed')
   else await refreshTripStatus(tripId)
-  return { trip: await getTrip(tripId), createdProducts }
+  return { trip: await getTrip(tripId), createdProducts, receiptNameConflicts }
 }
 
+/** Per piece or per kg / l, before discount */
+function derivedUnitPrice(lineTotal: number, discount: number, quantity: number) {
+  return round((lineTotal + discount) / quantity, 4)
+}
+
+/**
+ * Fix a saved line. The unit price follows a new quantity, total or
+ * discount unless given. Re-linking it to a product (or correcting its
+ * text) updates the receipt name at the Trip's chain, with the same
+ * conflict rule as saving.
+ */
 export async function updatePurchase(
   id: number,
   input: Partial<PurchaseInput>
-): Promise<PurchaseView> {
+): Promise<{ purchase: PurchaseView; receiptName: ReceiptNameResult | null }> {
   const purchase = await Purchase.findOrFail(id)
   const changes = definedOnly(input)
+  const override = changes.overrideReceiptName
   delete changes.newProduct
+  delete changes.overrideReceiptName
   purchase.merge(changes)
+  const repriced = ['quantity', 'lineTotal', 'discount'].some((k) => k in changes)
+  if (repriced && !('unitPrice' in changes)) {
+    purchase.unitPrice = derivedUnitPrice(purchase.lineTotal, purchase.discount, purchase.quantity)
+  }
   await purchase.save()
-  if (input.productId && purchase.rawText) await addProductAlias(input.productId, purchase.rawText)
+
+  let receiptName: ReceiptNameResult | null = null
+  const relinked = 'productId' in changes || 'rawText' in changes
+  const { storeId } = await Trip.findOrFail(purchase.tripId)
+  if (relinked && purchase.productId && purchase.rawText && storeId) {
+    receiptName = await setReceiptName({
+      storeId,
+      text: purchase.rawText,
+      productId: purchase.productId,
+      override,
+    })
+  }
   await purchase.load('product')
-  return purchaseView(purchase)
+  return { purchase: purchaseView(purchase), receiptName }
 }
 
 export async function deletePurchase(id: number) {

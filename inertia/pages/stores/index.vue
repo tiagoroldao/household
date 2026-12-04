@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Stores, usually created by the assistant when it reads a receipt.
- * Aliases are the names printed on receipts.
+ * Aliases are the names printed on receipts; chain notes, kept by the
+ * assistant, say how the chain's receipts print things.
  */
 import { ref } from 'vue'
 import { useForm } from '@inertiajs/vue3'
@@ -77,6 +78,9 @@ function add() {
             <div class="text-sm text-muted-foreground">
               {{ [s.chain, s.location].filter(Boolean).join(' · ') }}
             </div>
+            <p v-if="s.chainNotes" class="mt-1 text-sm whitespace-pre-line text-muted-foreground">
+              {{ s.chainNotes }}
+            </p>
           </div>
           <Button variant="ghost" size="icon" aria-label="Edit" @click="startEdit(s)"
             ><Pencil

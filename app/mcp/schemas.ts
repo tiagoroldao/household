@@ -45,4 +45,10 @@ export const purchaseInput = z.object({
     .min(0)
     .default(0)
     .describe('Discount applied to this line, as a positive number'),
+  overrideReceiptName: z
+    .boolean()
+    .optional()
+    .describe(
+      "Only after the user confirmed it: repoint this text's receipt name at the chain when it means another product"
+    ),
 })

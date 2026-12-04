@@ -7,6 +7,7 @@ import { registerCatalogueTools } from '#mcp/tools/catalogue'
 import { registerPriceTools } from '#mcp/tools/prices'
 import { registerShoppingListTools } from '#mcp/tools/shopping_lists'
 import { registerPrompts } from '#mcp/prompts'
+import { registerGuidelines } from '#mcp/tools/guidelines'
 
 /**
  * The MCP server: one per request (the endpoint is stateless,
@@ -15,6 +16,7 @@ import { registerPrompts } from '#mcp/prompts'
  */
 export function createMcpServer() {
   const server = new McpServer({ name: 'basket', version: '0.2.0' }, { instructions: INSTRUCTIONS })
+  registerGuidelines(server)
   registerOverviewTools(server)
   registerReceiptTools(server)
   registerTripTools(server)

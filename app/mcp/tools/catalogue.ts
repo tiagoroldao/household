@@ -4,6 +4,8 @@ import {
   createProduct,
   createStore,
   findStores,
+  listChains,
+  updateChain,
   listProducts,
   listStores,
   matchReceiptLines,
@@ -11,6 +13,7 @@ import {
   updateProduct,
   updateStore,
 } from '#services/catalogue'
+import { deleteReceiptName, listReceiptNames, setReceiptName } from '#services/receipt_names'
 import { handler } from '#mcp/tool'
 import { id, productInput } from '#mcp/schemas'
 
@@ -20,7 +23,7 @@ export function registerCatalogueTools(server: McpServer) {
     'find_store',
     {
       description:
-        'Fuzzy-search known stores by name, chain or alias (as printed on a receipt header).',
+        "Fuzzy-search known stores by name, chain or alias (as printed on a receipt header). Each store has its chain's chainNotes: how that chain's receipts print things; read them before reading a receipt.",
       inputSchema: { query: z.string() },
     },
     handler(async ({ query }) => {
@@ -36,7 +39,7 @@ export function registerCatalogueTools(server: McpServer) {
     'create_store',
     {
       description:
-        "Create a store. name = recognisable name including the branch (e.g. 'Esselunga Viale Piave'); chain = 'Esselunga'.",
+        "Create a store. name = recognisable name including the branch (e.g. 'Esselunga Viale Piave'); chain = 'Esselunga' (an existing chain is reused, spaces and case ignored).",
       inputSchema: {
         name: z.string().min(1),
         chain: z.string().optional(),
@@ -62,15 +65,76 @@ export function registerCatalogueTools(server: McpServer) {
     handler(({ storeId, ...changes }) => updateStore(storeId, changes))
   )
 
+  server.registerTool(
+    'list_chains',
+    {
+      description: 'Chains with their notes and stores.',
+      inputSchema: {},
+    },
+    handler(() => listChains())
+  )
+
+  server.registerTool(
+    'update_chain',
+    {
+      description:
+        "Rename a chain, or replace its notes: how its receipts print things, for the next reader (e.g. 'Repeated items print as separate lines', 'Counter goods print no weight'). Notes are replaced as a whole: keep what is still true.",
+      inputSchema: {
+        chainId: id(),
+        name: z.string().min(1).optional(),
+        notes: z.string().nullish().describe('The full notes; null clears them'),
+      },
+    },
+    handler(({ chainId, ...changes }) => updateChain(chainId, changes))
+  )
+
   // ---------- products ----------
   server.registerTool(
     'match_receipt_lines',
     {
       description:
-        'For raw receipt lines, return known mappings (same text saved before) and fuzzy product candidates. Use before saving a receipt.',
+        "For raw receipt lines: receiptName = what the text means at this store's chain (use it, and follow its note); elsewhere = the same text at other chains (hints); candidates = fuzzy product matches. Use before saving a receipt; pass storeId.",
       inputSchema: { lines: z.array(z.string()).min(1), storeId: id().optional() },
     },
     handler(({ lines, storeId }) => matchReceiptLines(lines, storeId))
+  )
+
+  server.registerTool(
+    'set_receipt_name',
+    {
+      description:
+        "Record what a text printed on receipts means at a store's chain: the product, and a note for what the receipt doesn't say (e.g. 'XXL = size 7'). Use when the user explains a line. If the text already means another product there, nothing changes and a conflict is returned: confirm with the user, then call again with override: true.",
+      inputSchema: {
+        storeId: id().describe('Any store of the chain'),
+        text: z.string().min(1).describe('As printed on the receipt'),
+        productId: id(),
+        note: z.string().nullish().describe('Replaces the note; null clears it'),
+        override: z.boolean().optional(),
+      },
+    },
+    handler((args) => setReceiptName(args))
+  )
+
+  server.registerTool(
+    'list_receipt_names',
+    {
+      description:
+        "Receipt names (text as printed -> product, with notes) at a store's chain, or of a product.",
+      inputSchema: { storeId: id().optional(), productId: id().optional() },
+    },
+    handler((args) => listReceiptNames(args))
+  )
+
+  server.registerTool(
+    'remove_receipt_name',
+    {
+      description: 'Forget a wrong receipt name.',
+      inputSchema: { receiptNameId: id() },
+    },
+    handler(async ({ receiptNameId }) => {
+      await deleteReceiptName(receiptNameId)
+      return { removed: receiptNameId }
+    })
   )
 
   server.registerTool(
@@ -88,7 +152,8 @@ export function registerCatalogueTools(server: McpServer) {
   server.registerTool(
     'create_product',
     {
-      description: 'Create a catalogue product.',
+      description:
+        'Create a catalogue product. Aliases are search words, not receipt texts (those are learnt per chain when lines are saved).',
       inputSchema: { ...productInput.shape, aliases: z.array(z.string()).optional() },
     },
     handler((args) => createProduct(args))
@@ -97,7 +162,8 @@ export function registerCatalogueTools(server: McpServer) {
   server.registerTool(
     'update_product',
     {
-      description: 'Edit a product (name, brand, category, size, aliases).',
+      description:
+        'Edit a product (name, brand, category, size, aliases). Aliases are search words (e.g. "latte"); receipt texts are receipt names.',
       inputSchema: {
         productId: id(),
         ...productInput.partial().shape,
@@ -111,7 +177,7 @@ export function registerCatalogueTools(server: McpServer) {
     'merge_products',
     {
       description:
-        'Merge a duplicate product into another: its history, list items and aliases move over, and the duplicate is deleted.',
+        'Merge a duplicate product into another: its history, list items, receipt names and aliases move over, and the duplicate is deleted.',
       inputSchema: { keepProductId: id(), duplicateProductId: id() },
     },
     handler(({ keepProductId, duplicateProductId }) =>

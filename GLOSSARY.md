@@ -13,12 +13,17 @@ _Avoid_: session (it collides with the HTTP session), visit, shop.
 **Purchase** (`purchases`): one line of a receipt: what was bought (`rawText`, as printed), how much (`quantity` in pieces, or kg / l for loose goods), the price per unit before discount (`unitPrice`), the discount, and what was paid (`lineTotal`, after discount). Linked to a Product when matched.
 _Avoid_: item (that is a Shopping list's), line item.
 
-**Product** (`products`): a catalogue entry: a generic, readable name ("Whole milk"), a brand, a category and a package size, so prices compare per kg, per litre or per piece. It learns **aliases**: the texts receipts print for it.
+**Product** (`products`): a catalogue entry: a generic, readable name ("Whole milk"), a brand, a category and a package size, so prices compare per kg, per litre or per piece. Variants that compare differently (nappy sizes, flavours) are separate products.
 _Avoid_: article, SKU.
 
 **Store** (`stores`): a shop, with its branch in the name ("Esselunga Viale Piave"), its chain and its aliases (the names receipts print).
 
-**Alias**: a text seen on receipts for a Store or a Product. Matching a receipt line against aliases is how Basket recognises it the next time.
+**Chain** (`chains`): the brand a store belongs to ("Emisfero"); its branches print the same receipts. It scopes receipt names, and keeps **chain notes**: how its receipts print things ("repeated items print as separate lines"), for whoever reads the next one.
+
+**Receipt name** (`receipt_names`): what a text printed on receipts means at a **chain** (or at a store with no chain): a Product, and a **note** for what the receipt doesn't say ("XXL = size 7"). Learnt when lines are saved; matching a line against its chain's receipt names is how Basket recognises it the next time. A receipt name is never repointed silently: a line that contradicts it is a **conflict**, resolved by the user, then an explicit **override**.
+_Avoid_: alias (for receipt texts), mapping.
+
+**Alias**: for a Store, a name its receipt header prints; for a Product, a search word ("latte", "milk").
 
 **Shopping list** (`shopping_lists`): what to buy, as **items** (`list_items`) linked to Products where possible. Archived when done with.
 _Avoid_: list alone in code (ambiguous with arrays).
@@ -28,5 +33,7 @@ _Avoid_: list alone in code (ambiguous with arrays).
 **Price report**: for a Trip, each line's change since the last purchase of that product at the same store, and the best price seen at another store recently.
 
 **Access token**: a member's secret for an MCP client, shown once when created, revocable. Sent as a bearer token or in the URL (`/mcp/<token>`).
+
+**Guidelines**: Basket's rules for consistent data, served over MCP (`get_guidelines`) to every model that writes to it (`app/mcp/guidelines.ts`).
 
 **MCP**: the Model Context Protocol. Basket is an MCP server; the LLM client (Claude or another) calls its tools.

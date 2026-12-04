@@ -14,9 +14,20 @@ import type { PurchaseUnit, ReceiptStatus, SizeUnit, TripStatus } from './status
 export type StoreView = {
   id: number
   name: string
+  chainId: number | null
+  /** The chain's name */
   chain: string | null
+  /** How the chain's receipts print things, for whoever reads them */
+  chainNotes: string | null
   location: string | null
   aliases: string[]
+}
+
+export type ChainView = {
+  id: number
+  name: string
+  notes: string | null
+  stores: { id: number; name: string }[]
 }
 
 // ---------- products ----------
@@ -39,10 +50,38 @@ export type ProductRow = ProductView & {
   score?: number
 }
 
+/**
+ * What a text printed on receipts means at a chain (or at a store with no
+ * chain), with what the receipt doesn't say in `note`.
+ */
+export type ReceiptNameView = {
+  id: number
+  /** The chain, or the store's name when it has no chain */
+  where: string
+  text: string
+  productId: number
+  productName: string
+  note: string | null
+}
+
+/** A receipt name that already means another product: left unchanged */
+export type ReceiptNameConflict = {
+  text: string
+  where: string
+  current: { productId: number; productName: string; note: string | null }
+  proposed: { productId: number; productName: string }
+}
+
+export type ReceiptNameResult =
+  | { status: 'created' | 'unchanged' | 'updated' | 'overridden'; receiptName: ReceiptNameView }
+  | { status: 'conflict'; conflict: ReceiptNameConflict }
+
 export type ReceiptLineMatch = {
   line: string
-  /** The same text was saved before for this product */
-  knownMatch: { productId: number; name: string; timesSeen: number; sameStore: boolean } | null
+  /** What this text means at the store's chain: the answer, note included */
+  receiptName: ReceiptNameView | null
+  /** The same text at other chains: hints only */
+  elsewhere: ReceiptNameView[]
   candidates: {
     id: number
     name: string

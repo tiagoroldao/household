@@ -9,6 +9,8 @@ Work deferred on purpose, and ideas. Move an entry to an issue when it is picked
 - **Money as decimals.** Prices are floats rounded to cents (ADR 0001). Fine for comparisons; revisit before any totals are relied on for accounting.
 - **Sign-in throttling.** The login form has no rate limit (`@adonisjs/limiter`), worth adding before exposing Basket to the internet.
 - **Members management.** Members can be added but not removed or edited, and passwords can't be changed from the app.
+- **Editing receipt names and chain notes in the app.** The product and stores pages show them; changing them is MCP-only for now.
+- **Merging chains.** Two chains created for the same brand ("Emisfero", "Emisfero Iper") can't be merged yet.
 - **Design.** The UI is a clean placeholder on tokens (docs/ui.md), to be redesigned.
 
 ## Ideas (from the prototype)

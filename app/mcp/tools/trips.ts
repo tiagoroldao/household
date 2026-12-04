@@ -67,7 +67,7 @@ export function registerTripTools(server: McpServer) {
     'update_purchase',
     {
       description:
-        'Fix one saved receipt line (e.g. re-link it to another product, correct a price).',
+        "Fix one saved receipt line (re-link it to another product, correct a weight or price). The unit price follows a new quantity or total unless given. Re-linking updates the text's receipt name at the chain; if it means another product there, the result has a conflict and the receipt name is unchanged unless overrideReceiptName is set.",
       inputSchema: {
         purchaseId: id(),
         productId: id().nullish(),
@@ -77,6 +77,7 @@ export function registerTripTools(server: McpServer) {
         unitPrice: z.number().optional(),
         lineTotal: z.number().optional(),
         discount: z.number().min(0).optional(),
+        overrideReceiptName: z.boolean().optional(),
       },
     },
     handler(({ purchaseId, ...changes }) => updatePurchase(purchaseId, changes))

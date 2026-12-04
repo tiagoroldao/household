@@ -16,14 +16,22 @@ import type {
 
 /**
  * Models to the plain shapes of `shared/views.ts`. Relations used here
- * (a line's product) must be preloaded by the caller.
+ * (a line's product, a store's chain) must be preloaded by the caller.
  */
 
 export const isoDate = (d: DateTime) => d.toISODate()!
 export const isoDateTime = (d: DateTime | null) => (d ? d.toISO() : null)
 
 export function storeView(s: Store): StoreView {
-  return { id: s.id, name: s.name, chain: s.chain, location: s.location, aliases: s.aliases }
+  return {
+    id: s.id,
+    name: s.name,
+    chainId: s.chainId,
+    chain: s.chain?.name ?? null,
+    chainNotes: s.chain?.notes ?? null,
+    location: s.location,
+    aliases: s.aliases,
+  }
 }
 
 export function productView(p: Product): ProductView {

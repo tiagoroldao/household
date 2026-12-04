@@ -5,6 +5,7 @@ import Trip from '#models/trip'
 import ListItem from '#models/list_item'
 import { createTrip, addReceipt } from '#services/trips'
 import { createShoppingList } from '#services/shopping_lists'
+import { createProduct, createStore } from '#services/catalogue'
 import { storeUpload } from '#services/receipt_images'
 import { memberWithToken, receiptPhoto } from '#tests/helpers/fixtures'
 import { callTool, mcpRequest } from '#tests/helpers/mcp'
@@ -45,6 +46,20 @@ test.group('MCP: access', (group) => {
     response.assertStatus(200)
   })
 
+  test('serves the guidelines as a tool and a resource', async ({ client, assert }) => {
+    const { token } = await memberWithToken()
+    const tool = await mcpRequest(client, token, 'tools/call', {
+      name: 'get_guidelines',
+      arguments: {},
+    })
+    const text = tool.body().result.content[0].text
+    assert.include(text, 'Variants are separate products')
+    const resource = await mcpRequest(client, token, 'resources/read', {
+      uri: 'basket://guidelines',
+    })
+    assert.equal(resource.body().result.contents[0].text, text)
+  })
+
   test('sends the receipt workflow in the handshake', async ({ client, assert }) => {
     const { token } = await memberWithToken()
     const response = await mcpRequest(client, token, 'initialize', {
@@ -54,6 +69,7 @@ test.group('MCP: access', (group) => {
     })
     response.assertStatus(200)
     assert.include(response.body().result.instructions, 'save_parsed_receipt')
+    assert.include(response.body().result.instructions, 'get_guidelines')
   })
 
   test('only POST is served (stateless, no SSE stream)', async ({ client }) => {
@@ -136,12 +152,11 @@ test.group('MCP: the receipt workflow', (group) => {
     assert.isNull(saved.data.totalMismatch)
     assert.equal(saved.data.listItemsCheckedOff, 1)
 
-    // The trip is parsed, the product learnt its receipt text
+    // The trip is parsed
     const savedTrip = await Trip.findOrFail(trip.id)
     assert.equal(savedTrip.status, 'parsed')
     assert.equal(savedTrip.storeId, store.data.id)
     const milk = await Product.findByOrFail('name', 'Whole milk')
-    assert.deepEqual(milk.aliases, ['LATTE PS GRANAROLO 1L'])
     // Unit price is before the discount
     const lines = await callTool(client, token, 'get_trip', { tripId: trip.id })
     assert.equal(lines.data.purchases[0].unitPrice, 1.7)
@@ -151,13 +166,13 @@ test.group('MCP: the receipt workflow', (group) => {
     assert.isTrue(Boolean(milkItem.checked))
     assert.equal(milkItem.productId, milk.id)
 
-    // 6. next time, the same receipt text is a known match
+    // 6. next time, the text is a receipt name at the chain
     const match = await callTool(client, token, 'match_receipt_lines', {
       lines: ['LATTE PS GRANAROLO 1L'],
       storeId: store.data.id,
     })
-    assert.equal(match.data[0].knownMatch.productId, milk.id)
-    assert.isTrue(match.data[0].knownMatch.sameStore)
+    assert.equal(match.data[0].receiptName.productId, milk.id)
+    assert.equal(match.data[0].receiptName.where, 'Esselunga')
   })
 
   test('reports a total that does not add up', async ({ client, assert }) => {
@@ -181,5 +196,234 @@ test.group('MCP: the receipt workflow', (group) => {
     await callTool(client, token, 'save_parsed_receipt', { receiptId: receipt.id, items })
     const got = await callTool(client, token, 'get_trip', { tripId: trip.id })
     assert.lengthOf(got.data.purchases, 1)
+  })
+})
+
+test.group('MCP: receipt names', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  /** Two Emisfero stores and a Lidl, a trip at the first, and a member's token */
+  async function setup() {
+    const { token } = await memberWithToken()
+    const emisfero = await createStore({ name: 'Emisfero Vittorio Veneto', chain: 'Emisfero' })
+    const emisferoBis = await createStore({ name: 'Emisfero Conegliano', chain: ' emisfero ' })
+    const lidl = await createStore({ name: 'Lidl Treviso', chain: 'Lidl' })
+    const size7 = await createProduct({ name: 'Baby Dry nappies, size 7', brand: 'Pampers' })
+    const size5 = await createProduct({ name: 'Baby Dry nappies, size 5', brand: 'Pampers' })
+    const trip = await createTrip({ storeId: emisfero.id, date: '2037-03-02' })
+    return { token, emisfero, emisferoBis, lidl, size7, size5, trip }
+  }
+
+  test("a chain's stores share its receipt names, notes included", async ({ client, assert }) => {
+    const { token, emisfero, emisferoBis, lidl, size7 } = await setup()
+    const set = await callTool(client, token, 'set_receipt_name', {
+      storeId: emisfero.id,
+      text: 'MUT.B.DRY XXL PAMP',
+      productId: size7.id,
+      note: 'XXL = size 7; the receipt does not print the size',
+    })
+    assert.equal(set.data.status, 'created')
+
+    // Another store of the chain, the text printed with other punctuation
+    const sameChain = await callTool(client, token, 'match_receipt_lines', {
+      lines: ['MUT.B.DRY  XXL PAMP.'],
+      storeId: emisferoBis.id,
+    })
+    assert.equal(sameChain.data[0].receiptName.productId, size7.id)
+    assert.equal(
+      sameChain.data[0].receiptName.note,
+      'XXL = size 7; the receipt does not print the size'
+    )
+
+    // At another chain it is only a hint
+    const otherChain = await callTool(client, token, 'match_receipt_lines', {
+      lines: ['MUT.B.DRY XXL PAMP'],
+      storeId: lidl.id,
+    })
+    assert.isNull(otherChain.data[0].receiptName)
+    assert.deepEqual(
+      otherChain.data[0].elsewhere.map((r: { where: string }) => r.where),
+      ['Emisfero']
+    )
+  })
+
+  test('saving a line learns its text at the chain', async ({ client, assert }) => {
+    const { token, emisfero, size5, trip } = await setup()
+    const saved = await callTool(client, token, 'save_parsed_receipt', {
+      tripId: trip.id,
+      items: [{ rawText: 'MUT.BABY DRY PAMPERS', productId: size5.id, lineTotal: 14.9 }],
+    })
+    assert.deepEqual(saved.data.receiptNameConflicts, [])
+    const names = await callTool(client, token, 'list_receipt_names', { storeId: emisfero.id })
+    assert.deepEqual(
+      names.data.map((r: { text: string; productId: number }) => [r.text, r.productId]),
+      [['MUT.BABY DRY PAMPERS', size5.id]]
+    )
+  })
+
+  test('a line that contradicts a receipt name is saved, but the name is kept', async ({
+    client,
+    assert,
+  }) => {
+    const { token, emisfero, size5, size7, trip } = await setup()
+    await callTool(client, token, 'set_receipt_name', {
+      storeId: emisfero.id,
+      text: 'MUT.B.DRY XXL PAMP',
+      productId: size7.id,
+      note: 'XXL = size 7',
+    })
+    const saved = await callTool(client, token, 'save_parsed_receipt', {
+      tripId: trip.id,
+      items: [{ rawText: 'MUT.B.DRY XXL PAMP', productId: size5.id, lineTotal: 14.9 }],
+    })
+    assert.deepEqual(saved.data.receiptNameConflicts, [
+      {
+        text: 'MUT.B.DRY XXL PAMP',
+        where: 'Emisfero',
+        current: {
+          productId: size7.id,
+          productName: 'Baby Dry nappies, size 7',
+          note: 'XXL = size 7',
+        },
+        proposed: { productId: size5.id, productName: 'Baby Dry nappies, size 5' },
+      },
+    ])
+    const lines = await callTool(client, token, 'get_trip', { tripId: trip.id })
+    assert.equal(lines.data.purchases[0].productId, size5.id)
+    const names = await callTool(client, token, 'list_receipt_names', { productId: size7.id })
+    assert.lengthOf(names.data, 1)
+  })
+
+  test('only an explicit override repoints a receipt name', async ({ client, assert }) => {
+    const { token, emisfero, size5, size7 } = await setup()
+    const args = { storeId: emisfero.id, text: 'MUT.B.DRY XXL PAMP' }
+    await callTool(client, token, 'set_receipt_name', {
+      ...args,
+      productId: size7.id,
+      note: 'XXL = size 7',
+    })
+
+    const refused = await callTool(client, token, 'set_receipt_name', {
+      ...args,
+      productId: size5.id,
+    })
+    assert.equal(refused.data.status, 'conflict')
+    const kept = await callTool(client, token, 'list_receipt_names', { storeId: emisfero.id })
+    assert.equal(kept.data[0].productId, size7.id)
+
+    const overridden = await callTool(client, token, 'set_receipt_name', {
+      ...args,
+      productId: size5.id,
+      override: true,
+    })
+    assert.equal(overridden.data.status, 'overridden')
+    // The old note was about the old product
+    assert.include(overridden.data.receiptName, { productId: size5.id, note: null })
+  })
+
+  test('re-linking a line reports a conflict; with override it repoints', async ({
+    client,
+    assert,
+  }) => {
+    const { token, size5, size7, trip } = await setup()
+    await callTool(client, token, 'save_parsed_receipt', {
+      tripId: trip.id,
+      items: [{ rawText: 'MUT.B.DRY XXL PAMP', productId: size5.id, lineTotal: 14.9 }],
+    })
+    const saved = await callTool(client, token, 'get_trip', { tripId: trip.id })
+    const [line] = saved.data.purchases
+
+    const relinked = await callTool(client, token, 'update_purchase', {
+      purchaseId: line.id,
+      productId: size7.id,
+    })
+    assert.equal(relinked.data.purchase.productId, size7.id)
+    assert.equal(relinked.data.receiptName.status, 'conflict')
+
+    const overridden = await callTool(client, token, 'update_purchase', {
+      purchaseId: line.id,
+      productId: size7.id,
+      overrideReceiptName: true,
+    })
+    assert.equal(overridden.data.receiptName.status, 'overridden')
+    assert.equal(overridden.data.receiptName.receiptName.productId, size7.id)
+  })
+
+  test('merging products moves their receipt names', async ({ client, assert }) => {
+    const { token, emisfero, size5, size7 } = await setup()
+    await callTool(client, token, 'set_receipt_name', {
+      storeId: emisfero.id,
+      text: 'MUT.BABY DRY PAMPERS',
+      productId: size5.id,
+    })
+    await callTool(client, token, 'merge_products', {
+      keepProductId: size7.id,
+      duplicateProductId: size5.id,
+    })
+    const names = await callTool(client, token, 'list_receipt_names', { productId: size7.id })
+    assert.deepEqual(
+      names.data.map((r: { text: string }) => r.text),
+      ['MUT.BABY DRY PAMPERS']
+    )
+  })
+})
+
+test.group('MCP: fixing a line', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  test('a new weight re-prices the line per kg', async ({ client, assert }) => {
+    const { token } = await memberWithToken()
+    const trip = await createTrip({ date: '2037-03-02' })
+    await callTool(client, token, 'save_parsed_receipt', {
+      tripId: trip.id,
+      items: [{ rawText: 'FUSI POLLO', lineTotal: 4.26 }],
+    })
+    const saved = await callTool(client, token, 'get_trip', { tripId: trip.id })
+    const [line] = saved.data.purchases
+    const fixed = await callTool(client, token, 'update_purchase', {
+      purchaseId: line.id,
+      quantity: 0.749,
+      unit: 'kg',
+    })
+    assert.equal(fixed.data.purchase.unitPrice, 5.6876)
+    assert.isNull(fixed.data.receiptName)
+  })
+})
+
+test.group('MCP: chains', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  test("a chain's branches share it, whatever the chain's spelling", async ({ assert }) => {
+    const one = await createStore({ name: 'Emisfero Vittorio Veneto', chain: 'Emisfero' })
+    const two = await createStore({ name: 'Emisfero Conegliano', chain: ' EMISFERO ' })
+    const other = await createStore({ name: 'Lidl Treviso', chain: 'Lidl' })
+    const none = await createStore({ name: 'Market' })
+    assert.equal(two.chainId, one.chainId)
+    assert.notEqual(other.chainId, one.chainId)
+    assert.isNull(none.chainId)
+    assert.equal(two.chain, 'Emisfero')
+  })
+
+  test("chain notes reach whoever reads that chain's receipts", async ({ client, assert }) => {
+    const { token } = await memberWithToken()
+    const store = await createStore({ name: 'Emisfero Vittorio Veneto', chain: 'Emisfero' })
+    const notes = 'Repeated items print as separate lines. Counter goods print no weight.'
+    const updated = await callTool(client, token, 'update_chain', {
+      chainId: store.chainId,
+      notes,
+    })
+    assert.deepEqual(updated.data.stores, [{ id: store.id, name: 'Emisfero Vittorio Veneto' }])
+
+    const found = await callTool(client, token, 'find_store', { query: 'EMISFERO' })
+    assert.equal(found.data.matches[0].chainNotes, notes)
+
+    const trip = await createTrip({ storeId: store.id, date: '2037-03-02' })
+    const stored = await storeUpload(await receiptPhoto(600, 800))
+    const receipt = await addReceipt(trip.id, stored.fileName, stored.mime)
+    const image = await mcpRequest(client, token, 'tools/call', {
+      name: 'get_receipt_image',
+      arguments: { receiptId: receipt.id },
+    })
+    assert.equal(JSON.parse(image.body().result.content[0].text).chainNotes, notes)
   })
 })

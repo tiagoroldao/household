@@ -32,6 +32,21 @@ export class AuthAccessTokenSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class ChainSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'name', 'notes', 'updatedAt'] as const
+  $columns = ChainSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare notes: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class ListItemSchema extends BaseModel {
   static $columns = ['checked', 'createdAt', 'id', 'note', 'productId', 'quantity', 'shoppingListId', 'text', 'updatedAt'] as const
   $columns = ListItemSchema.$columns
@@ -109,6 +124,31 @@ export class PurchaseSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class ReceiptNameSchema extends BaseModel {
+  static $columns = ['chainId', 'createdAt', 'id', 'note', 'productId', 'scope', 'storeId', 'text', 'textKey', 'updatedAt'] as const
+  $columns = ReceiptNameSchema.$columns
+  @column()
+  declare chainId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare note: string | null
+  @column()
+  declare productId: number
+  @column()
+  declare scope: string
+  @column()
+  declare storeId: number | null
+  @column()
+  declare text: string
+  @column()
+  declare textKey: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class ReceiptSchema extends BaseModel {
   static $columns = ['createdAt', 'fileName', 'id', 'mime', 'parseNotes', 'status', 'tripId', 'updatedAt'] as const
   $columns = ReceiptSchema.$columns
@@ -146,12 +186,12 @@ export class ShoppingListSchema extends BaseModel {
 }
 
 export class StoreSchema extends BaseModel {
-  static $columns = ['aliases', 'chain', 'createdAt', 'id', 'location', 'name', 'updatedAt'] as const
+  static $columns = ['aliases', 'chainId', 'createdAt', 'id', 'location', 'name', 'updatedAt'] as const
   $columns = StoreSchema.$columns
   @column()
   declare aliases: string[]
   @column()
-  declare chain: string | null
+  declare chainId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column({ isPrimary: true })

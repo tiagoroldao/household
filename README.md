@@ -24,7 +24,7 @@ A small self-hosted app for household shopping. It keeps shopping lists, records
 ## Features
 
 - **Trips:** start one from the app or the LLM, link a shopping list, attach one or more receipt photos. A trip's status goes from `open` to `to_parse`, then `parsed`, then `reviewed`.
-- **Receipts read by the LLM:** tall receipts are sent as overlapping slices so small print stays readable. Stores and products learn **aliases**, so a line like `LATTE PS GRANAROLO 1L` is recognised the next time it appears.
+- **Receipts read by the LLM:** tall receipts are sent as overlapping slices so small print stays readable. Each chain learns **receipt names**, so a line like `LATTE PS GRANAROLO 1L` is recognised the next time it appears, with notes for what the receipt doesn't print ("XXL = size 7"). A line that contradicts one is flagged for the user, never silently relearnt.
 - **Product catalogue:** generic name, brand, category and package size. Prices are **normalised per kg, per litre or per piece**, so pack sizes compare. Duplicates can be merged.
 - **Price analysis:** changes since the last purchase at the same store (promotions flagged), cheaper prices seen at other stores and the possible saving, "where should I shop this list?" by store and as a cheapest split, spending by store, category and month.
 - **Shopping lists:** items link to products automatically. A parsed receipt ticks off what was bought.
@@ -142,4 +142,4 @@ Things to ask:
 | Prices         | `get_product_prices`, `trip_price_report`, `price_changes`, `compare_stores`, `spending_summary`                 |
 | Shopping lists | `get_lists`, `get_list`, `create_list`, `add_list_items`, `update_list_item`, `remove_list_item`, `archive_list` |
 
-The server sends the receipt procedure during the handshake (`app/mcp/instructions.ts`). For example, it tells the model to fold discount lines into their item and to check that the lines add up to the receipt total.
+The server sends the receipt procedure during the handshake (`app/mcp/instructions.ts`), and asks the model to read the **guidelines** first (`get_guidelines`, also the `basket://guidelines` resource; `app/mcp/guidelines.ts`). Many models and sessions write to the same Basket; the guidelines keep their data consistent: variants are separate products, weights are never invented, unclear lines are asked about, and what the user explains is recorded (receipt name notes, chain notes) for the next session.
