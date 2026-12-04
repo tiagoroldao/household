@@ -42,6 +42,12 @@ const groups = computed(() => {
 
 <template>
   <Page title="Products & prices">
+    <Link
+      :href="urlFor('kinds.index')"
+      class="text-sm text-muted-foreground underline-offset-4 hover:underline"
+    >
+      Compare by kind →
+    </Link>
     <div class="relative">
       <Search class="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" />
       <Input
@@ -68,6 +74,7 @@ const groups = computed(() => {
               {{ p.name }}<span v-if="p.brand" class="text-muted-foreground"> · {{ p.brand }}</span>
             </div>
             <div class="text-sm text-muted-foreground">
+              <span v-if="p.kindName">{{ p.kindName }} · </span>
               <span v-if="p.sizeValue">{{ p.sizeValue }}{{ p.sizeUnit }} · </span>bought
               {{ p.purchaseCount }}×
               <span v-if="p.lastBought">, last {{ formatDate(p.lastBought) }}</span>

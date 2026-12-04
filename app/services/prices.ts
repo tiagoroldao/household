@@ -1,8 +1,11 @@
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import Product from '#models/product'
-import { normalizedPrice, pctChange, round } from '#shared/unit_prices'
+import { CHEAPEST_WINDOW_DAYS, normalizedPrice, pctChange, round } from '#shared/unit_prices'
 import type {
+  KindPrice,
+  KindPrices,
+  KindStorePrice,
   ListStoreComparison,
   PriceChange,
   PriceObservation,
@@ -14,7 +17,8 @@ import type {
   TripPriceReport,
   TripReportLine,
 } from '#shared/views'
-import { productView } from '#services/views'
+import { getProduct } from '#services/catalogue'
+import { getKind } from '#services/kinds'
 import { getTrip } from '#services/trips'
 import { getShoppingList } from '#services/shopping_lists'
 
@@ -24,14 +28,17 @@ import { getShoppingList } from '#services/shopping_lists'
  * Prices are the latest observed on receipts, never live prices.
  */
 
-/** Every purchase of a product, oldest first, with its normalised price */
-export async function observations(productId: number): Promise<PriceObservation[]> {
-  const product = await Product.findOrFail(productId)
-  const rows = await db
+type ObservationQuery = ReturnType<typeof db.from>
+
+/** Purchases matching `where`, oldest first, with their normalised price */
+async function observationsWhere(
+  where: (q: ObservationQuery) => void
+): Promise<PriceObservation[]> {
+  const query = db
     .from('purchases')
     .join('trips', 'trips.id', 'purchases.trip_id')
+    .join('products', 'products.id', 'purchases.product_id')
     .leftJoin('stores', 'stores.id', 'trips.store_id')
-    .where('purchases.product_id', productId)
     .orderBy('trips.date')
     .orderBy('purchases.id')
     .select(
@@ -42,18 +49,26 @@ export async function observations(productId: number): Promise<PriceObservation[
       'purchases.line_total',
       'purchases.discount',
       'purchases.raw_text',
+      'products.id as product_id',
+      'products.name as product_name',
+      'products.size_value',
+      'products.size_unit',
       'trips.id as trip_id',
       'trips.date',
       'trips.store_id',
       'stores.name as store_name'
     )
+  where(query)
+  const rows = await query
   return rows.map((r) => {
     const n = normalizedPrice(
       { unit: r.unit, quantity: r.quantity, lineTotal: r.line_total },
-      product
+      { sizeValue: r.size_value, sizeUnit: r.size_unit }
     )
     return {
       purchaseId: r.purchase_id,
+      productId: r.product_id,
+      product: r.product_name,
       tripId: r.trip_id,
       date: r.date,
       storeId: r.store_id,
@@ -71,15 +86,31 @@ export async function observations(productId: number): Promise<PriceObservation[
   })
 }
 
+/** Every purchase of a product, oldest first, with its normalised price */
+export async function observations(productId: number): Promise<PriceObservation[]> {
+  await Product.findOrFail(productId)
+  return observationsWhere((q) => q.where('purchases.product_id', productId))
+}
+
+/** Every purchase of a kind's products on the kind's basis, oldest first */
+async function kindObservations(kind: { id: number; basis: string }) {
+  const all = await observationsWhere((q) => q.where('products.kind_id', kind.id))
+  return all.filter((o) => o.per === kind.basis)
+}
+
 function groupBy<T, K>(items: T[], key: (item: T) => K): Map<K, T[]> {
   const out = new Map<K, T[]>()
   for (const item of items) out.set(key(item), [...(out.get(key(item)) ?? []), item])
   return out
 }
 
+function cheapestOf<T extends { normalizedPrice: number }>(items: T[]): T | undefined {
+  return [...items].sort((a, b) => a.normalizedPrice - b.normalizedPrice)[0]
+}
+
 /** A product's prices per store (latest, range) and its whole history */
 export async function productPrices(productId: number): Promise<ProductPrices> {
-  const product = productView(await Product.findOrFail(productId))
+  const product = await getProduct(productId)
   const history = await observations(productId)
   const stores: StorePrice[] = [...groupBy(history, (o) => o.storeId).values()]
     .map((list) => {
@@ -103,11 +134,73 @@ export async function productPrices(productId: number): Promise<ProductPrices> {
 }
 
 /**
- * For each line of a Trip: the change since the last purchase at the same
- * store, and the best price seen at another store in the previous
- * `withinDays` days; plus what buying elsewhere could have saved.
+ * A kind's prices at each store: the usual (latest) purchase there, and
+ * the cheapest in the last CHEAPEST_WINDOW_DAYS, on the kind's basis.
  */
-export async function tripPriceReport(tripId: number, withinDays = 120): Promise<TripPriceReport> {
+export async function kindPrices(
+  kindId: number,
+  today: DateTime = DateTime.now()
+): Promise<KindPrices> {
+  const kind = await getKind(kindId)
+  const all = await kindObservations(kind)
+  const obs = all.filter((o) => o.storeId !== null)
+  const products = await Product.query().where('kind_id', kindId).orderBy('name').orderBy('brand')
+  const brands = new Map(products.map((p) => [p.id, p.brand]))
+  const since = today.minus({ days: CHEAPEST_WINDOW_DAYS }).toISODate()!
+  const until = today.toISODate()!
+  const price = (o: PriceObservation): KindPrice => ({
+    productId: o.productId,
+    product: o.product,
+    brand: brands.get(o.productId) ?? null,
+    normalizedPrice: o.normalizedPrice,
+    unitPrice: o.unitPrice,
+    date: o.date,
+    onPromo: o.onPromo,
+  })
+  const stores: KindStorePrice[] = [...groupBy(obs, (o) => o.storeId!).values()]
+    .map((list) => {
+      const recent = list.filter((o) => o.date >= since && o.date <= until)
+      const cheapest = cheapestOf(recent)
+      return {
+        storeId: list[0].storeId!,
+        storeName: list[0].storeName ?? 'Unknown store',
+        usual: price(list[list.length - 1]),
+        cheapest: cheapest ? price(cheapest) : null,
+      }
+    })
+    .sort(
+      (a, b) =>
+        (a.cheapest?.normalizedPrice ?? Infinity) - (b.cheapest?.normalizedPrice ?? Infinity)
+    )
+  const comparable = new Set(obs.map((o) => o.productId))
+  return {
+    kind,
+    windowDays: CHEAPEST_WINDOW_DAYS,
+    stores,
+    cheapestStore: stores[0]?.cheapest ? stores[0] : null,
+    products: products.map((p) => ({
+      id: p.id,
+      name: p.name,
+      brand: p.brand,
+      sizeValue: p.sizeValue,
+      sizeUnit: p.sizeUnit,
+      comparable:
+        comparable.has(p.id) ||
+        normalizedPrice({ unit: 'pcs', quantity: 1, lineTotal: 1 }, p).per === kind.basis,
+    })),
+  }
+}
+
+/**
+ * For each line of a Trip: the change since the last purchase of the
+ * product at the same store, and the cheapest of its kind (or of the
+ * product, without a kind) at another store in the previous `withinDays`
+ * days; plus what buying that instead could have saved.
+ */
+export async function tripPriceReport(
+  tripId: number,
+  withinDays = CHEAPEST_WINDOW_DAYS
+): Promise<TripPriceReport> {
   const trip = await getTrip(tripId)
   const cutoff = DateTime.fromISO(trip.date).minus({ days: withinDays }).toISODate()!
   const lines: TripReportLine[] = []
@@ -122,19 +215,17 @@ export async function tripPriceReport(tripId: number, withinDays = 120): Promise
           (o.date < trip.date || (o.date === trip.date && o.purchaseId < p.id))
       )
       .pop()
-    const latestElsewhere = new Map<number, PriceObservation>()
-    for (const o of obs) {
-      if (
-        o.storeId !== null &&
-        o.storeId !== trip.storeId &&
-        o.date >= cutoff &&
-        o.date <= trip.date
-      ) {
-        latestElsewhere.set(o.storeId, o)
-      }
-    }
-    const [best] = [...latestElsewhere.values()].sort(
-      (a, b) => a.normalizedPrice - b.normalizedPrice
+    const product = await Product.query().where('id', p.productId).preload('kind').firstOrFail()
+    const comparedByKind = product.kind && product.kind.basis === me.per
+    const candidates = comparedByKind ? await kindObservations(product.kind) : obs
+    const best = cheapestOf(
+      candidates.filter(
+        (o) =>
+          o.storeId !== null &&
+          o.storeId !== trip.storeId &&
+          o.date >= cutoff &&
+          o.date <= trip.date
+      )
     )
     lines.push({
       purchaseId: p.id,
@@ -156,6 +247,8 @@ export async function tripPriceReport(tripId: number, withinDays = 120): Promise
         ? {
             store: best.storeName ?? 'Unknown store',
             date: best.date,
+            product: best.product,
+            sameProduct: best.productId === p.productId,
             normalizedPrice: best.normalizedPrice,
             diffPct: pctChange(me.normalizedPrice, best.normalizedPrice),
           }
@@ -226,75 +319,127 @@ export async function recentPriceChanges(
   return out.sort((a, b) => b.changePct - a.changePct)
 }
 
+/** Something to buy: a product, or any product of a kind */
+export type ShoppingTarget = { productId?: number; kindId?: number; quantity?: number }
+
+/** One target's price at each store, and the store to buy it at */
+type TargetPrices = {
+  item: string
+  stores: { storeId: number; store: string; product: string; price: number | null; date: string }[]
+  bestStoreId: number | null
+}
+
+async function targetPrices(target: ShoppingTarget): Promise<TargetPrices> {
+  if (target.productId !== undefined) {
+    const prices = await productPrices(target.productId)
+    return {
+      item: prices.product.name,
+      stores: prices.stores.flatMap((st) =>
+        st.storeId === null
+          ? []
+          : [
+              {
+                storeId: st.storeId,
+                store: st.storeName,
+                product: prices.product.name,
+                price: st.lastPrice,
+                date: st.lastDate,
+              },
+            ]
+      ),
+      bestStoreId: prices.cheapestStore?.storeId ?? null,
+    }
+  }
+  if (target.kindId === undefined) throw new Error('A product or a kind is required')
+  // A kind is priced with what is usually bought there
+  const prices = await kindPrices(target.kindId)
+  const best = cheapestOf(
+    prices.stores.map((st) => ({ ...st, normalizedPrice: st.usual.normalizedPrice }))
+  )
+  return {
+    item: prices.kind.name,
+    stores: prices.stores.map((st) => ({
+      storeId: st.storeId,
+      store: st.storeName,
+      product: st.usual.product,
+      price: st.usual.unitPrice,
+      date: st.usual.date,
+    })),
+    bestStoreId: best?.storeId ?? null,
+  }
+}
+
 /**
- * What a set of products would cost at each store, from the latest known
- * prices, and the cheapest split across stores.
+ * What a set of products and kinds would cost at each store, from the
+ * latest known prices (a kind's usual product there), and the cheapest
+ * split across stores.
  */
-export async function compareStoresForProducts(
-  productIds: number[],
-  quantities: Record<number, number> = {}
-): Promise<StoreComparison> {
+export async function compareStores(targets: ShoppingTarget[]): Promise<StoreComparison> {
   const totals = new Map<number, StoreEstimate>()
-  const productsWithoutPrices: StoreComparison['productsWithoutPrices'] = []
+  const withoutPrices: string[] = []
   const splitPlan: StoreComparison['splitPlan'] = { total: 0, byStore: {} }
-  for (const id of productIds) {
-    const prices = await productPrices(id)
+  for (const target of targets) {
+    const prices = await targetPrices(target)
     if (!prices.stores.length) {
-      productsWithoutPrices.push({ productId: id, product: prices.product.name })
+      withoutPrices.push(prices.item)
       continue
     }
-    const qty = quantities[id] ?? 1
+    const qty = target.quantity ?? 1
     for (const st of prices.stores) {
-      if (st.storeId === null) continue
       const estimate = totals.get(st.storeId) ?? {
         storeId: st.storeId,
-        store: st.storeName,
+        store: st.store,
         total: 0,
         covered: 0,
         coverage: '',
         items: [],
       }
-      estimate.total += (st.lastPrice ?? 0) * qty
+      estimate.total += (st.price ?? 0) * qty
       estimate.covered++
       estimate.items.push({
-        product: prices.product.name,
-        price: st.lastPrice,
-        date: st.lastDate,
-        cheapest: prices.cheapestStore?.storeId === st.storeId,
+        item: prices.item,
+        product: st.product,
+        price: st.price,
+        date: st.date,
+        cheapest: prices.bestStoreId === st.storeId,
       })
       totals.set(st.storeId, estimate)
     }
-    if (prices.cheapestStore) {
-      const store = prices.cheapestStore.storeName
-      splitPlan.byStore[store] = [
-        ...(splitPlan.byStore[store] ?? []),
-        { product: prices.product.name, price: prices.cheapestStore.lastPrice },
+    const best = prices.stores.find((st) => st.storeId === prices.bestStoreId)
+    if (best) {
+      splitPlan.byStore[best.store] = [
+        ...(splitPlan.byStore[best.store] ?? []),
+        { product: best.product, price: best.price },
       ]
-      splitPlan.total += (prices.cheapestStore.lastPrice ?? 0) * qty
+      splitPlan.total += (best.price ?? 0) * qty
     }
   }
   const stores = [...totals.values()]
-    .map((t) => ({ ...t, total: round(t.total), coverage: `${t.covered}/${productIds.length}` }))
+    .map((t) => ({ ...t, total: round(t.total), coverage: `${t.covered}/${targets.length}` }))
     .sort((a, b) => b.covered - a.covered || a.total - b.total)
   return {
     stores,
-    productsWithoutPrices,
+    withoutPrices,
     splitPlan: { ...splitPlan, total: round(splitPlan.total) },
-    note: 'Prices are the latest observed per store (per package or piece), not live prices. Coverage shows how many products have a known price at that store.',
+    note: 'Prices are the latest observed per store (per package or piece), not live prices; for a kind, the product usually bought there, so package sizes may differ. The cheapest store for each item is chosen per kg / l / piece. Coverage shows how many items have a known price at that store.',
   }
 }
 
-/** compareStoresForProducts for the items of a list still to buy */
+/** compareStores for the items of a list still to buy */
 export async function compareStoresForList(listId: number): Promise<ListStoreComparison> {
   const list = await getShoppingList(listId)
   const items = list.items.filter((i) => !i.checked)
-  const quantities: Record<number, number> = {}
-  for (const i of items) if (i.productId && i.quantity) quantities[i.productId] = i.quantity
-  const ids = [...new Set(items.flatMap((i) => (i.productId ? [i.productId] : [])))]
+  const targets = items.flatMap<ShoppingTarget>((i) =>
+    i.productId
+      ? [{ productId: i.productId, quantity: i.quantity ?? 1 }]
+      : i.kindId
+        ? [{ kindId: i.kindId, quantity: i.quantity ?? 1 }]
+        : []
+  )
   return {
     list: { id: list.id, name: list.name },
-    ...(await compareStoresForProducts(ids, quantities)),
-    itemsNotLinkedToProducts: items.filter((i) => !i.productId).map((i) => i.text),
+    ...(await compareStores(targets)),
+    itemsNotLinked: items.filter((i) => !i.productId && !i.kindId).map((i) => i.text),
   }
 }
 

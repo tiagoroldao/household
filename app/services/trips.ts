@@ -326,8 +326,8 @@ export async function deletePurchase(id: number) {
 
 /**
  * Tick the items of the Trip's shopping list that its lines show were
- * bought: by linked product, or by a fuzzy name match (which then links
- * the item). Returns how many were ticked.
+ * bought: by linked product, by kind (any product of it), or by a fuzzy
+ * name match (which then links the item). Returns how many were ticked.
  */
 export async function checkOffShoppingList(tripId: number): Promise<number> {
   const trip = await Trip.findOrFail(tripId)
@@ -342,8 +342,14 @@ export async function checkOffShoppingList(tripId: number): Promise<number> {
     .where('checked', false)
   let ticked = 0
   for (const item of items) {
+    if (item.kindId && bought.some((p) => p.product?.kindId === item.kindId)) {
+      item.checked = true
+      await item.save()
+      ticked++
+      continue
+    }
     let productId = item.productId
-    if (!productId) {
+    if (!productId && !item.kindId) {
       const [best] = bought
         .map((p) => ({ id: p.productId, score: similarity(item.text, p.product?.name ?? '') }))
         .sort((a, b) => b.score - a.score)

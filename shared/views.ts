@@ -39,6 +39,8 @@ export type ProductView = {
   category: string | null
   sizeValue: number | null
   sizeUnit: SizeUnit | null
+  kindId: number | null
+  kindName: string | null
   aliases: string[]
   notes: string | null
 }
@@ -76,6 +78,52 @@ export type ReceiptNameResult =
   | { status: 'created' | 'unchanged' | 'updated' | 'overridden'; receiptName: ReceiptNameView }
   | { status: 'conflict'; conflict: ReceiptNameConflict }
 
+// ---------- kinds ----------
+
+/** What the household shops for ("Basmati rice"), compared per `basis` */
+export type KindView = {
+  id: number
+  name: string
+  basis: PriceBasis
+  notes: string | null
+  productCount: number
+  /** Set when the list was searched: how well the kind matched */
+  score?: number
+}
+
+/** A purchase of a kind's product, as compared at kind level */
+export type KindPrice = {
+  productId: number
+  product: string
+  brand: string | null
+  normalizedPrice: number
+  /** What was paid per piece / package, before discount */
+  unitPrice: number | null
+  date: string
+  onPromo: boolean
+}
+
+export type KindStorePrice = {
+  storeId: number
+  storeName: string
+  /** The latest purchase of the kind at this store */
+  usual: KindPrice
+  /** The lowest price of the kind at this store in the window; null when none */
+  cheapest: KindPrice | null
+}
+
+export type KindPrices = {
+  kind: KindView
+  windowDays: number
+  /** Lowest `cheapest` first; stores with no recent purchase last */
+  stores: KindStorePrice[]
+  cheapestStore: KindStorePrice | null
+  products: (Pick<ProductView, 'id' | 'name' | 'brand' | 'sizeValue' | 'sizeUnit'> & {
+    /** Its purchases are on the kind's basis (size or weight known) */
+    comparable: boolean
+  })[]
+}
+
 export type ReceiptLineMatch = {
   line: string
   /** What this text means at the store's chain: the answer, note included */
@@ -87,6 +135,7 @@ export type ReceiptLineMatch = {
     name: string
     brand: string | null
     size: string | null
+    kindName: string | null
     score: number
   }[]
 }
@@ -107,6 +156,9 @@ export type ListItemView = {
   productId: number | null
   productName: string | null
   productBrand: string | null
+  /** Any product of this kind will do (when no product is named) */
+  kindId: number | null
+  kindName: string | null
   text: string
   quantity: number | null
   note: string | null
@@ -183,6 +235,8 @@ export type PendingReceipt = {
 
 export type PriceObservation = {
   purchaseId: number
+  productId: number
+  product: string
   tripId: number
   date: string
   storeId: number | null
@@ -228,7 +282,15 @@ export type TripReportLine = {
   per: PriceBasis
   onPromo: boolean
   previousSameStore: { date: string; unitPrice: number | null; changePct: number } | null
-  bestElsewhere: { store: string; date: string; normalizedPrice: number; diffPct: number } | null
+  /** The cheapest of the line's kind (or product) at another store, recently */
+  bestElsewhere: {
+    store: string
+    date: string
+    product: string
+    sameProduct: boolean
+    normalizedPrice: number
+    diffPct: number
+  } | null
 }
 
 export type TripPriceReport = {
@@ -259,19 +321,29 @@ export type StoreEstimate = {
   total: number
   covered: number
   coverage: string
-  items: { product: string; price: number | null; date: string; cheapest: boolean }[]
+  items: {
+    /** The list's product or kind */
+    item: string
+    /** What would be bought there: the product, or the kind's usual one */
+    product: string
+    price: number | null
+    date: string
+    cheapest: boolean
+  }[]
 }
 
 export type StoreComparison = {
   stores: StoreEstimate[]
-  productsWithoutPrices: { productId: number; product: string }[]
+  /** Products and kinds with no known price anywhere */
+  withoutPrices: string[]
   splitPlan: { total: number; byStore: Record<string, { product: string; price: number | null }[]> }
   note: string
 }
 
 export type ListStoreComparison = StoreComparison & {
   list: { id: number; name: string }
-  itemsNotLinkedToProducts: string[]
+  /** Items linked to neither a product nor a kind */
+  itemsNotLinked: string[]
 }
 
 export type SpendingSummary = {

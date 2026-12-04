@@ -176,6 +176,30 @@ const routes = {
     tokens: [[0,"products"],[1,"id"],[0,"merge"],[1,"fromId"]],
     types: placeholder as Registry['products.merge']['types'],
   },
+  'kinds.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/kinds',
+    tokens: [[0,"kinds"]],
+    types: placeholder as Registry['kinds.index']['types'],
+  },
+  'kinds.store': {
+    methods: ["POST"],
+    pattern: '/kinds',
+    tokens: [[0,"kinds"]],
+    types: placeholder as Registry['kinds.store']['types'],
+  },
+  'kinds.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/kinds/:id',
+    tokens: [[0,"kinds"],[1,"id"]],
+    types: placeholder as Registry['kinds.show']['types'],
+  },
+  'kinds.update': {
+    methods: ["PATCH"],
+    pattern: '/kinds/:id',
+    tokens: [[0,"kinds"],[1,"id"]],
+    types: placeholder as Registry['kinds.update']['types'],
+  },
   'stores.index': {
     methods: ["GET","HEAD"],
     pattern: '/stores',

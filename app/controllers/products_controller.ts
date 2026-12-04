@@ -3,6 +3,7 @@ import { productSearchValidator, productValidator } from '#validators/catalogue'
 import { listProducts, mergeProducts, updateProduct } from '#services/catalogue'
 import { productPrices } from '#services/prices'
 import { listReceiptNames } from '#services/receipt_names'
+import { listKinds } from '#services/kinds'
 
 export default class ProductsController {
   async index({ inertia, request }: HttpContext) {
@@ -22,6 +23,7 @@ export default class ProductsController {
     return inertia.render('products/show', {
       prices: await productPrices(params.id),
       receiptNames: await listReceiptNames({ productId: Number(params.id) }),
+      kinds: await listKinds(),
     })
   }
 

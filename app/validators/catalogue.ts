@@ -1,6 +1,7 @@
 import vine from '@vinejs/vine'
 import { SIZE_UNITS } from '#shared/statuses'
-import { aliases, optionalText } from '#validators/fields'
+import { PRICE_BASES } from '#shared/unit_prices'
+import { aliases, id, optionalText } from '#validators/fields'
 
 export const storeValidator = vine.create({
   name: vine.string().trim().minLength(1).maxLength(120),
@@ -15,10 +16,17 @@ export const productValidator = vine.create({
   category: optionalText(120),
   sizeValue: vine.number().positive().nullable().optional(),
   sizeUnit: vine.enum(SIZE_UNITS).nullable().optional(),
+  kindId: id().nullable().optional(),
   aliases: aliases(),
   notes: optionalText(2000),
 })
 
 export const productSearchValidator = vine.create({
   q: vine.string().trim().maxLength(120).optional(),
+})
+
+export const kindValidator = vine.create({
+  name: vine.string().trim().minLength(1).maxLength(120),
+  basis: vine.enum(PRICE_BASES),
+  notes: optionalText(2000),
 })

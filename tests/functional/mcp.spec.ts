@@ -427,3 +427,43 @@ test.group('MCP: chains', (group) => {
     assert.equal(JSON.parse(image.body().result.content[0].text).chainNotes, notes)
   })
 })
+
+test.group('MCP: kinds', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  test('a kind is created, found, and given to a new product while saving', async ({
+    client,
+    assert,
+  }) => {
+    const { token } = await memberWithToken()
+    const kind = await callTool(client, token, 'create_kind', { name: 'Basmati rice', basis: 'kg' })
+    const found = await callTool(client, token, 'list_kinds', { query: 'BASMATI' })
+    assert.equal(found.data[0].id, kind.data.id)
+
+    const trip = await createTrip({ date: '2037-03-02' })
+    await callTool(client, token, 'save_parsed_receipt', {
+      tripId: trip.id,
+      items: [
+        {
+          rawText: 'RISO BASMATI SCOTTI 1KG',
+          newProduct: {
+            name: 'Basmati rice',
+            brand: 'Scotti',
+            sizeValue: 1,
+            sizeUnit: 'kg',
+            kindId: kind.data.id,
+          },
+          lineTotal: 3.2,
+        },
+      ],
+    })
+    const prices = await callTool(client, token, 'get_kind_prices', { kindId: kind.data.id })
+    assert.deepEqual(
+      prices.data.products.map((p: { brand: string; comparable: boolean }) => [
+        p.brand,
+        p.comparable,
+      ]),
+      [['Scotti', true]]
+    )
+  })
+})

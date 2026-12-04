@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import {
+  compareStores,
   compareStoresForList,
-  compareStoresForProducts,
+  kindPrices,
   productPrices,
   recentPriceChanges,
   spendingSummary,
@@ -10,6 +11,7 @@ import {
 } from '#services/prices'
 import { handler } from '#mcp/tool'
 import { date, id } from '#mcp/schemas'
+import { CHEAPEST_WINDOW_DAYS } from '#shared/unit_prices'
 
 export function registerPriceTools(server: McpServer) {
   server.registerTool(
@@ -23,11 +25,23 @@ export function registerPriceTools(server: McpServer) {
   )
 
   server.registerTool(
+    'get_kind_prices',
+    {
+      description: `A kind's prices at each store: usual (the latest purchase there, whichever product) and cheapest (lowest per kg / l / piece in the last ${CHEAPEST_WINDOW_DAYS} days), with its products and whether they are comparable (size or weight known).`,
+      inputSchema: { kindId: id() },
+    },
+    handler(({ kindId }) => kindPrices(kindId))
+  )
+
+  server.registerTool(
     'trip_price_report',
     {
       description:
-        'For each line of a trip: the change vs the previous purchase at the same store, and the best recent price elsewhere.',
-      inputSchema: { tripId: id(), compareWithinDays: z.number().int().positive().default(120) },
+        'For each line of a trip: the change vs the previous purchase of that product at the same store, and the cheapest of its kind (any product of the kind; sameProduct says if it is the same one) at another store recently.',
+      inputSchema: {
+        tripId: id(),
+        compareWithinDays: z.number().int().positive().default(CHEAPEST_WINDOW_DAYS),
+      },
     },
     handler(({ tripId, compareWithinDays }) => tripPriceReport(tripId, compareWithinDays))
   )
@@ -49,13 +63,22 @@ export function registerPriceTools(server: McpServer) {
     'compare_stores',
     {
       description:
-        'Estimate what a shopping list (or set of products) costs at each store from the latest known prices, plus the cheapest split across stores.',
-      inputSchema: { shoppingListId: id().optional(), productIds: z.array(id()).optional() },
+        'Estimate what a shopping list, or a set of products and kinds, costs at each store from the latest known prices (for a kind: the product usually bought there), plus the cheapest split across stores.',
+      inputSchema: {
+        shoppingListId: id().optional(),
+        productIds: z.array(id()).optional(),
+        kindIds: z.array(id()).optional(),
+      },
     },
-    handler(({ shoppingListId, productIds }) => {
+    handler(({ shoppingListId, productIds = [], kindIds = [] }) => {
       if (shoppingListId !== undefined) return compareStoresForList(shoppingListId)
-      if (productIds?.length) return compareStoresForProducts(productIds)
-      throw new Error('shoppingListId or productIds is required')
+      if (!productIds.length && !kindIds.length) {
+        throw new Error('shoppingListId, productIds or kindIds is required')
+      }
+      return compareStores([
+        ...productIds.map((productId) => ({ productId })),
+        ...kindIds.map((kindId) => ({ kindId })),
+      ])
     })
   )
 

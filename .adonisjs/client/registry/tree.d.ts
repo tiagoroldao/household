@@ -48,6 +48,12 @@ export interface ApiDefinition {
     update: typeof routes['products.update']
     merge: typeof routes['products.merge']
   }
+  kinds: {
+    index: typeof routes['kinds.index']
+    store: typeof routes['kinds.store']
+    show: typeof routes['kinds.show']
+    update: typeof routes['kinds.update']
+  }
   stores: {
     index: typeof routes['stores.index']
     store: typeof routes['stores.store']

@@ -11,6 +11,7 @@ Work deferred on purpose, and ideas. Move an entry to an issue when it is picked
 - **Members management.** Members can be added but not removed or edited, and passwords can't be changed from the app.
 - **Editing receipt names and chain notes in the app.** The product and stores pages show them; changing them is MCP-only for now.
 - **Merging chains.** Two chains created for the same brand ("Emisfero", "Emisfero Iper") can't be merged yet.
+- **Kinds, later (ADR 0006).** A parent level ("Rice" > "Basmati rice"); excluding products from a kind's cheapest; list estimates that account for package sizes (today a kind is priced with the usual package at each store).
 - **Design.** The UI is a clean placeholder on tokens (docs/ui.md), to be redesigned.
 
 ## Ideas (from the prototype)

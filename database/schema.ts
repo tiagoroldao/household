@@ -47,8 +47,25 @@ export class ChainSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class KindSchema extends BaseModel {
+  static $columns = ['basis', 'createdAt', 'id', 'name', 'notes', 'updatedAt'] as const
+  $columns = KindSchema.$columns
+  @column()
+  declare basis: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare notes: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class ListItemSchema extends BaseModel {
-  static $columns = ['checked', 'createdAt', 'id', 'note', 'productId', 'quantity', 'shoppingListId', 'text', 'updatedAt'] as const
+  static $columns = ['checked', 'createdAt', 'id', 'kindId', 'note', 'productId', 'quantity', 'shoppingListId', 'text', 'updatedAt'] as const
   $columns = ListItemSchema.$columns
   @column()
   declare checked: boolean
@@ -56,6 +73,8 @@ export class ListItemSchema extends BaseModel {
   declare createdAt: DateTime
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare kindId: number | null
   @column()
   declare note: string | null
   @column()
@@ -71,7 +90,7 @@ export class ListItemSchema extends BaseModel {
 }
 
 export class ProductSchema extends BaseModel {
-  static $columns = ['aliases', 'brand', 'category', 'createdAt', 'id', 'name', 'notes', 'sizeUnit', 'sizeValue', 'updatedAt'] as const
+  static $columns = ['aliases', 'brand', 'category', 'createdAt', 'id', 'kindId', 'name', 'notes', 'sizeUnit', 'sizeValue', 'updatedAt'] as const
   $columns = ProductSchema.$columns
   @column()
   declare aliases: string[]
@@ -83,6 +102,8 @@ export class ProductSchema extends BaseModel {
   declare createdAt: DateTime
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare kindId: number | null
   @column()
   declare name: string
   @column()

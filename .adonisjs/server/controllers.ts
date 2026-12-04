@@ -6,6 +6,7 @@
 export const controllers = {
   AccessTokens: () => import('#controllers/access_tokens_controller'),
   Dashboard: () => import('#controllers/dashboard_controller'),
+  Kinds: () => import('#controllers/kinds_controller'),
   ListItems: () => import('#controllers/list_items_controller'),
   Mcp: () => import('#controllers/mcp_controller'),
   Members: () => import('#controllers/members_controller'),

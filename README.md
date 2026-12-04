@@ -26,8 +26,9 @@ A small self-hosted app for household shopping. It keeps shopping lists, records
 - **Trips:** start one from the app or the LLM, link a shopping list, attach one or more receipt photos. A trip's status goes from `open` to `to_parse`, then `parsed`, then `reviewed`.
 - **Receipts read by the LLM:** tall receipts are sent as overlapping slices so small print stays readable. Each chain learns **receipt names**, so a line like `LATTE PS GRANAROLO 1L` is recognised the next time it appears, with notes for what the receipt doesn't print ("XXL = size 7"). A line that contradicts one is flagged for the user, never silently relearnt.
 - **Product catalogue:** generic name, brand, category and package size. Prices are **normalised per kg, per litre or per piece**, so pack sizes compare. Duplicates can be merged.
+- **Kinds:** products the household would swap for one another ("Basmati rice") form a kind, so the rice bought at one chain compares with whatever is bought at another: the usual product at each store, and the cheapest there in the last 6 months.
 - **Price analysis:** changes since the last purchase at the same store (promotions flagged), cheaper prices seen at other stores and the possible saving, "where should I shop this list?" by store and as a cheapest split, spending by store, category and month.
-- **Shopping lists:** items link to products automatically. A parsed receipt ticks off what was bought.
+- **Shopping lists:** items link to a product, or to a kind when any brand will do. A parsed receipt ticks off what was bought.
 - **Household accounts:** every member signs in and sees the same data. Each member creates access tokens for their MCP clients.
 - **PWA:** installable on a phone, opens the camera directly, light and dark.
 

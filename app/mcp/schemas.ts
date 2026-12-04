@@ -23,6 +23,9 @@ export const productInput = z.object({
     ),
   sizeValue: z.number().positive().nullish().describe('Package size number, e.g. 500'),
   sizeUnit: z.enum(SIZE_UNITS).nullish(),
+  kindId: id()
+    .nullish()
+    .describe('What it is for price comparisons (list_kinds; create_kind if none fits)'),
   notes: z.string().nullish(),
 })
 

@@ -16,7 +16,8 @@ import type {
 
 /**
  * Models to the plain shapes of `shared/views.ts`. Relations used here
- * (a line's product, a store's chain) must be preloaded by the caller.
+ * (a line's product, a store's chain, a product's kind) must be preloaded
+ * by the caller.
  */
 
 export const isoDate = (d: DateTime) => d.toISODate()!
@@ -42,6 +43,8 @@ export function productView(p: Product): ProductView {
     category: p.category,
     sizeValue: p.sizeValue,
     sizeUnit: p.sizeUnit,
+    kindId: p.kindId,
+    kindName: p.kind?.name ?? null,
     aliases: p.aliases,
     notes: p.notes,
   }
@@ -54,6 +57,8 @@ export function listItemView(i: ListItem): ListItemView {
     productId: i.productId,
     productName: i.product?.name ?? null,
     productBrand: i.product?.brand ?? null,
+    kindId: i.kindId,
+    kindName: i.kind?.name ?? null,
     text: i.text,
     quantity: i.quantity,
     note: i.note,

@@ -65,7 +65,7 @@ test.group('Shopping lists', (group) => {
       .get(`/lists/${list.id}`)
       .loginAs(user)
       .withInertiaPartialReload('lists/show', ['comparison'])
-    assert.deepEqual(partial.inertiaProps.comparison.itemsNotLinkedToProducts, ['Eggs'])
+    assert.deepEqual(partial.inertiaProps.comparison.itemsNotLinked, ['Eggs'])
   })
 
   test('archived lists are hidden unless asked for', async ({ client, assert }) => {

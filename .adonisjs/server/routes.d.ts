@@ -32,6 +32,10 @@ export type ScannedRoutes = {
     'products.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.merge': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'fromId': ParamValue} }
+    'kinds.index': { paramsTuple?: []; params?: {} }
+    'kinds.store': { paramsTuple?: []; params?: {} }
+    'kinds.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'kinds.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stores.index': { paramsTuple?: []; params?: {} }
     'stores.store': { paramsTuple?: []; params?: {} }
     'stores.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -54,6 +58,8 @@ export type ScannedRoutes = {
     'products.index': { paramsTuple?: []; params?: {} }
     'products.search': { paramsTuple?: []; params?: {} }
     'products.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'kinds.index': { paramsTuple?: []; params?: {} }
+    'kinds.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stores.index': { paramsTuple?: []; params?: {} }
     'settings.index': { paramsTuple?: []; params?: {} }
     'mcp': { paramsTuple?: []; params?: {} }
@@ -71,6 +77,8 @@ export type ScannedRoutes = {
     'products.index': { paramsTuple?: []; params?: {} }
     'products.search': { paramsTuple?: []; params?: {} }
     'products.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'kinds.index': { paramsTuple?: []; params?: {} }
+    'kinds.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stores.index': { paramsTuple?: []; params?: {} }
     'settings.index': { paramsTuple?: []; params?: {} }
     'mcp': { paramsTuple?: []; params?: {} }
@@ -87,6 +95,7 @@ export type ScannedRoutes = {
     'shopping_lists.clear_checked': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'list_items.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.merge': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'fromId': ParamValue} }
+    'kinds.store': { paramsTuple?: []; params?: {} }
     'stores.store': { paramsTuple?: []; params?: {} }
     'access_tokens.store': { paramsTuple?: []; params?: {} }
     'members.store': { paramsTuple?: []; params?: {} }
@@ -98,6 +107,7 @@ export type ScannedRoutes = {
     'shopping_lists.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'list_items.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'kinds.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stores.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mcp': { paramsTuple?: []; params?: {} }
     'mcp.with_token': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }

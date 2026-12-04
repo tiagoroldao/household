@@ -8,6 +8,14 @@ import type { PurchaseUnit } from './statuses.js'
 
 export type PriceBasis = 'kg' | 'l' | 'pcs'
 
+export const PRICE_BASES = ['kg', 'l', 'pcs'] as const satisfies readonly PriceBasis[]
+
+/**
+ * How far back a kind's "cheapest" price at a store looks: a product not
+ * bought for longer drops out (docs/adr/0006-kinds.md).
+ */
+export const CHEAPEST_WINDOW_DAYS = 183
+
 /** Factor to the base unit, and the base unit, for each package size unit */
 const TO_BASE: Record<string, [number, PriceBasis]> = {
   g: [0.001, 'kg'],

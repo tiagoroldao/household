@@ -4,6 +4,7 @@ import { registerOverviewTools } from '#mcp/tools/overview'
 import { registerReceiptTools } from '#mcp/tools/receipts'
 import { registerTripTools } from '#mcp/tools/trips'
 import { registerCatalogueTools } from '#mcp/tools/catalogue'
+import { registerKindTools } from '#mcp/tools/kinds'
 import { registerPriceTools } from '#mcp/tools/prices'
 import { registerShoppingListTools } from '#mcp/tools/shopping_lists'
 import { registerPrompts } from '#mcp/prompts'
@@ -21,6 +22,7 @@ export function createMcpServer() {
   registerReceiptTools(server)
   registerTripTools(server)
   registerCatalogueTools(server)
+  registerKindTools(server)
   registerPriceTools(server)
   registerShoppingListTools(server)
   registerPrompts(server)

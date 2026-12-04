@@ -16,6 +16,9 @@ _Avoid_: item (that is a Shopping list's), line item.
 **Product** (`products`): a catalogue entry: a generic, readable name ("Whole milk"), a brand, a category and a package size, so prices compare per kg, per litre or per piece. Variants that compare differently (nappy sizes, flavours) are separate products.
 _Avoid_: article, SKU.
 
+**Kind** (`kinds`): what the household shops for ("Basmati rice", "Whole milk"), whatever the brand: the products it would swap for one another. Prices compare across stores by kind, per its **basis** (kg, l or piece): the **usual** product at each store (the latest bought there) and the **cheapest** there in the last 6 months. One level; not a category.
+_Avoid_: type, group, generic product.
+
 **Store** (`stores`): a shop, with its branch in the name ("Esselunga Viale Piave"), its chain and its aliases (the names receipts print).
 
 **Chain** (`chains`): the brand a store belongs to ("Emisfero"); its branches print the same receipts. It scopes receipt names, and keeps **chain notes**: how its receipts print things ("repeated items print as separate lines"), for whoever reads the next one.
@@ -25,7 +28,7 @@ _Avoid_: alias (for receipt texts), mapping.
 
 **Alias**: for a Store, a name its receipt header prints; for a Product, a search word ("latte", "milk").
 
-**Shopping list** (`shopping_lists`): what to buy, as **items** (`list_items`) linked to Products where possible. Archived when done with.
+**Shopping list** (`shopping_lists`): what to buy, as **items** (`list_items`), each linked to a Product (that one is wanted) or a Kind (any brand will do). Archived when done with.
 _Avoid_: list alone in code (ambiguous with arrays).
 
 **Normalised price**: what was paid per kg, per litre or per piece (`shared/unit_prices.ts`), after discounts. Every price comparison uses it.

@@ -5,6 +5,7 @@ import { AUTO_LINK_SCORE } from '#shared/matching'
 import type { ListItemView, ShoppingListSummary, ShoppingListView } from '#shared/views'
 import { listItemView } from '#services/views'
 import { definedOnly, listProducts } from '#services/catalogue'
+import { listKinds } from '#services/kinds'
 
 /**
  * Shopping lists and their items. Items link to catalogue Products, by
@@ -42,6 +43,7 @@ export async function getShoppingList(id: number): Promise<ShoppingListView> {
   const items = await ListItem.query()
     .where('shopping_list_id', id)
     .preload('product')
+    .preload('kind')
     .orderBy('checked')
     .orderBy('created_at')
     .orderBy('id')
@@ -73,28 +75,41 @@ export async function deleteShoppingList(id: number) {
 
 export interface ListItemInput {
   text: string
+  /** This product */
   productId?: number | null
+  /** Or any product of this kind */
+  kindId?: number | null
   quantity?: number | null
   note?: string | null
 }
 
-/** Add an item, linking it to a product when one matches obviously */
+/**
+ * Add an item. Unless told what it is, it is linked to a kind whose name
+ * matches obviously (any brand will do), else to an obvious product.
+ */
 export async function addListItem(listId: number, input: ListItemInput): Promise<ListItemView> {
   await ShoppingList.findOrFail(listId)
   let productId = input.productId ?? null
-  if (productId === null) {
-    const [best] = await listProducts(input.text)
-    if (best && (best.score ?? 0) >= AUTO_LINK_SCORE) productId = best.id
+  let kindId = productId === null ? (input.kindId ?? null) : null
+  if (productId === null && kindId === null) {
+    const [kind] = await listKinds(input.text)
+    if (kind && (kind.score ?? 0) >= AUTO_LINK_SCORE) kindId = kind.id
+    else {
+      const [best] = await listProducts(input.text)
+      if (best && (best.score ?? 0) >= AUTO_LINK_SCORE) productId = best.id
+    }
   }
   const item = await ListItem.create({
     shoppingListId: listId,
     productId,
+    kindId,
     text: input.text,
     quantity: input.quantity ?? null,
     note: input.note ?? null,
     checked: false,
   })
   await item.load('product')
+  await item.load('kind')
   return listItemView(item)
 }
 
@@ -104,8 +119,12 @@ export async function updateListItem(
 ): Promise<ListItemView> {
   const item = await ListItem.findOrFail(id)
   item.merge(definedOnly(input))
+  // A product or a kind: naming one clears the other
+  if (input.productId) item.kindId = null
+  else if (input.kindId) item.productId = null
   await item.save()
   await item.load('product')
+  await item.load('kind')
   return listItemView(item)
 }
 

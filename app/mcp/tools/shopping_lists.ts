@@ -44,7 +44,7 @@ export function registerShoppingListTools(server: McpServer) {
     'add_list_items',
     {
       description:
-        'Add items to a list. Items are linked to catalogue products when the match is obvious; pass productId to link explicitly.',
+        'Add items to a list. Pass productId when that product is wanted, or kindId when any product of the kind will do; otherwise an obvious kind, else an obvious product, is linked.',
       inputSchema: {
         shoppingListId: id(),
         items: z
@@ -52,6 +52,7 @@ export function registerShoppingListTools(server: McpServer) {
             z.object({
               text: z.string().min(1),
               productId: id().optional(),
+              kindId: id().optional(),
               quantity: z.number().positive().optional(),
               note: z.string().optional(),
             })
@@ -68,11 +69,13 @@ export function registerShoppingListTools(server: McpServer) {
   server.registerTool(
     'update_list_item',
     {
-      description: 'Edit, check or uncheck a list item, or link it to a product.',
+      description:
+        'Edit, check or uncheck a list item, or link it to a product or a kind (naming one clears the other).',
       inputSchema: {
         itemId: id(),
         text: z.string().min(1).optional(),
         productId: id().nullish(),
+        kindId: id().nullish(),
         quantity: z.number().positive().optional(),
         note: z.string().optional(),
         checked: z.boolean().optional(),

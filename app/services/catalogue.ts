@@ -124,6 +124,8 @@ export interface ProductInput {
   category?: string | null
   sizeValue?: number | null
   sizeUnit?: SizeUnit | null
+  /** What it is for comparisons: its kind ("Basmati rice") */
+  kindId?: number | null
   aliases?: string[]
   notes?: string | null
 }
@@ -134,6 +136,7 @@ export interface ProductInput {
  */
 export async function listProducts(query?: string): Promise<ProductRow[]> {
   const products = await Product.query()
+    .preload('kind')
     .select('products.*')
     .select(
       db.raw(
@@ -158,7 +161,8 @@ export async function listProducts(query?: string): Promise<ProductRow[]> {
 }
 
 export async function getProduct(id: number) {
-  return productView(await Product.findOrFail(id))
+  const product = await Product.query().where('id', id).preload('kind').firstOrFail()
+  return productView(product)
 }
 
 export async function createProduct(input: ProductInput, trx?: TransactionClientContract) {
@@ -169,11 +173,13 @@ export async function createProduct(input: ProductInput, trx?: TransactionClient
       category: input.category ?? null,
       sizeValue: input.sizeValue ?? null,
       sizeUnit: input.sizeUnit ?? null,
+      kindId: input.kindId ?? null,
       aliases: input.aliases ?? [],
       notes: input.notes ?? null,
     },
     { client: trx }
   )
+  await product.load('kind')
   return productView(product)
 }
 
@@ -181,7 +187,7 @@ export async function updateProduct(id: number, input: Partial<ProductInput>) {
   const product = await Product.findOrFail(id)
   product.merge(definedOnly(input))
   await product.save()
-  return productView(product)
+  return getProduct(id)
 }
 
 /**
@@ -229,6 +235,7 @@ export async function matchReceiptLines(
         name: p.name,
         brand: p.brand,
         size: formatSize(p),
+        kindName: p.kindName,
         score: round(
           Math.max(
             productScore(line, p),

@@ -55,6 +55,11 @@ router
     router.patch('products/:id', [controllers.Products, 'update'])
     router.post('products/:id/merge/:fromId', [controllers.Products, 'merge'])
 
+    router.get('kinds', [controllers.Kinds, 'index'])
+    router.post('kinds', [controllers.Kinds, 'store'])
+    router.get('kinds/:id', [controllers.Kinds, 'show'])
+    router.patch('kinds/:id', [controllers.Kinds, 'update'])
+
     router.get('stores', [controllers.Stores, 'index'])
     router.post('stores', [controllers.Stores, 'store'])
     router.patch('stores/:id', [controllers.Stores, 'update'])

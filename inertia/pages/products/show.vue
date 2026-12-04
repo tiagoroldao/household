@@ -7,7 +7,7 @@
 import { ref } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import { Link } from '@adonisjs/inertia/vue'
-import type { ProductPrices, ProductRow, ReceiptNameView } from '@shared/views'
+import type { KindView, ProductPrices, ProductRow, ReceiptNameView } from '@shared/views'
 import { SIZE_UNITS } from '@shared/statuses'
 import { urlFor } from '~/client'
 import { formatDate, money, perUnit } from '~/lib/format'
@@ -28,7 +28,11 @@ import Textarea from '~/components/ui/textarea.vue'
 
 defineOptions({ layout: AppLayout })
 
-const props = defineProps<{ prices: ProductPrices; receiptNames: ReceiptNameView[] }>()
+const props = defineProps<{
+  prices: ProductPrices
+  receiptNames: ReceiptNameView[]
+  kinds: KindView[]
+}>()
 
 const p = props.prices.product
 const subtitle = [p.brand, p.sizeValue ? `${p.sizeValue}${p.sizeUnit ?? ''}` : null, p.category]
@@ -43,6 +47,7 @@ const form = useForm({
   category: p.category,
   sizeValue: p.sizeValue,
   sizeUnit: p.sizeUnit,
+  kindId: p.kindId,
   aliasesText: p.aliases.join('\n'),
 })
 function save() {
@@ -83,7 +88,18 @@ function merge(duplicate: ProductRow) {
   <Page :title="p.name" :back="urlFor('products.index')" back-label="Products">
     <template v-if="subtitle" #subtitle>{{ subtitle }}</template>
 
-    <Section title="By store" class="mt-0">
+    <Link
+      v-if="p.kindId"
+      :href="urlFor('kinds.show', { id: p.kindId })"
+      class="text-sm text-muted-foreground underline-offset-4 hover:underline"
+    >
+      Compare all {{ p.kindName }} →
+    </Link>
+    <p v-else class="text-sm text-muted-foreground">
+      No kind yet: give it one to compare it with other brands.
+    </p>
+
+    <Section title="By store">
       <List>
         <EmptyState v-if="!prices.stores.length">No purchases yet.</EmptyState>
         <ListRow v-for="s in prices.stores" :key="s.storeId ?? 'unknown'">
@@ -186,6 +202,18 @@ function merge(duplicate: ProductRow) {
               />
             </Field>
           </div>
+          <Field
+            label="Kind"
+            for="kindId"
+            hint="What it is, whatever the brand: prices compare by kind"
+          >
+            <Select
+              id="kindId"
+              v-model="form.kindId"
+              placeholder="—"
+              :options="kinds.map((k) => ({ value: k.id, label: `${k.name} (per ${k.basis})` }))"
+            />
+          </Field>
           <Field
             label="Search words"
             for="aliases"

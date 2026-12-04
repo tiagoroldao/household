@@ -128,6 +128,9 @@ const maxTotal = computed(() =>
           >
             → {{ item.productName }}
           </div>
+          <div v-else-if="item.kindName" class="text-sm text-muted-foreground">
+            → any {{ item.kindName }}
+          </div>
         </div>
         <Button variant="ghost" size="icon" aria-label="Remove" @click="remove(item.id)"
           ><X
@@ -146,9 +149,9 @@ const maxTotal = computed(() =>
     <Section v-if="comparison" title="Estimated cost by store">
       <p v-if="!comparison.stores.length" class="text-sm text-muted-foreground">
         No price data for these items yet.
-        <span v-if="comparison.itemsNotLinkedToProducts.length">
-          Not linked to known products: {{ comparison.itemsNotLinkedToProducts.join(', ') }}. Ask
-          your assistant to link them.
+        <span v-if="comparison.itemsNotLinked.length">
+          Not linked to a product or kind: {{ comparison.itemsNotLinked.join(', ') }}. Ask your
+          assistant to link them.
         </span>
       </p>
       <Card v-else class="grid gap-4">
@@ -171,8 +174,11 @@ const maxTotal = computed(() =>
             {{ store }}: {{ items.map((i) => i.product).join(', ') }}.
           </span>
         </p>
-        <p v-if="comparison.itemsNotLinkedToProducts.length" class="text-sm text-muted-foreground">
-          No price history for: {{ comparison.itemsNotLinkedToProducts.join(', ') }}
+        <p v-if="comparison.itemsNotLinked.length" class="text-sm text-muted-foreground">
+          Not linked to a product or kind: {{ comparison.itemsNotLinked.join(', ') }}
+        </p>
+        <p v-if="comparison.withoutPrices.length" class="text-sm text-muted-foreground">
+          No price history for: {{ comparison.withoutPrices.join(', ') }}
         </p>
         <p class="text-xs text-muted-foreground">{{ comparison.note }}</p>
       </Card>

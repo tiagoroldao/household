@@ -21,6 +21,14 @@ Many models and sessions write to the same Basket. Follow these rules so the dat
 - Categories: ${CATEGORIES.join(', ')}.
 - Package size: only what the receipt prints or the user confirms. Leave it empty rather than guess.
 
+## Kinds
+
+- A kind is what the household shops for ("Basmati rice", "Whole milk"): the products it would swap for one another. Prices are compared across stores by kind, so every product should have one.
+- Before creating a product, list_kinds and reuse the kind that fits; create_kind only when none does. If you can't tell whether two products are interchangeable for the household (Basmati vs long-grain rice), ask.
+- A kind is narrower than a category (Pantry) and broader than a product (Scotti Basmati 1 kg). Variants the household wouldn't swap (nappy size 5 and size 7) are different kinds.
+- A kind's basis is what its prices compare per: kg, l or pcs (eggs, nappies). Its products need a package size or a weight on that basis, or they can't be compared: get_kind_prices lists those as not comparable.
+- On shopping lists, link an item to a kind when any brand will do, to a product when the household wants that one.
+
 ## Receipt lines
 
 - rawText is the line exactly as printed. lineTotal is what was paid, after discounts; a discount printed under an item is folded into it (discount field), not saved as a line.
