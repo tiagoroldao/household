@@ -1,6 +1,6 @@
 # Coding standards
 
-Judgement calls for every change. Mechanical rules are enforced by lint, typecheck and tests (`npm run ci`).
+Judgement calls for every change. Mechanical rules are enforced by lint, typecheck and tests (`npm run check`, run locally before committing).
 
 ## Code
 

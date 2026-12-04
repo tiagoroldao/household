@@ -17,4 +17,4 @@ Self-hosted household shopping tracker; an LLM reads receipts over MCP. Overview
 
 ## Before committing
 
-`npm run ci` (lint, typecheck, tests) must pass. After changing routes or controllers, run `node ace codegen` and commit `.adonisjs/`.
+`npm run check` (lint, typecheck, tests) must pass; checks run locally only, there is no CI. After changing routes or controllers, run `node ace codegen` and commit `.adonisjs/`.

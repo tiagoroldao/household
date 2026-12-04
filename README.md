@@ -55,7 +55,7 @@ On a fresh database every page leads to `/setup`, which creates the first househ
 | `npm test`          | All tests (`node ace test unit`, `node ace test functional`)  |
 | `npm run lint`      | ESLint and Prettier (`npm run format` fixes formatting)       |
 | `npm run typecheck` | `tsc` for the server, `vue-tsc` for the pages                 |
-| `npm run ci`        | Lint, typecheck and tests, as CI runs them                    |
+| `npm run check`     | Lint, typecheck and tests: run before committing (no CI)      |
 | `npm run build`     | Production build in `build/`                                  |
 | `node ace codegen`  | Regenerates the route registry and page types in `.adonisjs/` |
 
