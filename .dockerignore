@@ -1,0 +1,9 @@
+node_modules
+build
+tmp
+storage
+data
+.env
+.env.*
+!.env.example
+.git

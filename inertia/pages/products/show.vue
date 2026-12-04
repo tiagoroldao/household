@@ -1,0 +1,212 @@
+<script setup lang="ts">
+/**
+ * A product: its price at each store, over time, every purchase, and its
+ * details (aliases, merging a duplicate into it).
+ */
+import { ref } from 'vue'
+import { router, useForm } from '@inertiajs/vue3'
+import { Link } from '@adonisjs/inertia/vue'
+import type { ProductPrices, ProductRow } from '@shared/views'
+import { SIZE_UNITS } from '@shared/statuses'
+import { urlFor } from '~/client'
+import { formatDate, money, perUnit } from '~/lib/format'
+import AppLayout from '~/layouts/app.vue'
+import Page from '~/components/page.vue'
+import PriceChart from '~/components/price_chart.vue'
+import Badge from '~/components/ui/badge.vue'
+import Button from '~/components/ui/button.vue'
+import Card from '~/components/ui/card.vue'
+import EmptyState from '~/components/ui/empty_state.vue'
+import Field from '~/components/ui/field.vue'
+import Input from '~/components/ui/input.vue'
+import List from '~/components/ui/list.vue'
+import ListRow from '~/components/ui/list_row.vue'
+import Section from '~/components/ui/section.vue'
+import Select from '~/components/ui/select.vue'
+import Textarea from '~/components/ui/textarea.vue'
+
+defineOptions({ layout: AppLayout })
+
+const props = defineProps<{ prices: ProductPrices }>()
+
+const p = props.prices.product
+const subtitle = [p.brand, p.sizeValue ? `${p.sizeValue}${p.sizeUnit ?? ''}` : null, p.category]
+  .filter(Boolean)
+  .join(' · ')
+
+// ---------- editing ----------
+const editing = ref(false)
+const form = useForm({
+  name: p.name,
+  brand: p.brand,
+  category: p.category,
+  sizeValue: p.sizeValue,
+  sizeUnit: p.sizeUnit,
+  aliasesText: p.aliases.join('\n'),
+})
+function save() {
+  form
+    .transform(({ aliasesText, ...data }) => ({
+      ...data,
+      aliases: aliasesText
+        .split('\n')
+        .map((a) => a.trim())
+        .filter(Boolean),
+    }))
+    .patch(urlFor('products.update', { id: p.id }), { onSuccess: () => (editing.value = false) })
+}
+
+// ---------- merging a duplicate ----------
+const mergeQuery = ref('')
+const candidates = ref<ProductRow[]>([])
+async function searchDuplicates() {
+  const q = mergeQuery.value.trim()
+  if (!q) return (candidates.value = [])
+  const res = await fetch(urlFor('products.search', {}, { qs: { q } }), {
+    headers: { Accept: 'application/json' },
+  })
+  candidates.value = res.ok ? ((await res.json()) as ProductRow[]).filter((c) => c.id !== p.id) : []
+}
+function merge(duplicate: ProductRow) {
+  if (
+    !confirm(
+      `Merge “${duplicate.name}” into this product? Its history moves here and it is deleted.`
+    )
+  )
+    return
+  router.post(urlFor('products.merge', { id: p.id, fromId: duplicate.id }))
+}
+</script>
+
+<template>
+  <Page :title="p.name" :back="urlFor('products.index')" back-label="Products">
+    <template v-if="subtitle" #subtitle>{{ subtitle }}</template>
+
+    <Section title="By store" class="mt-0">
+      <List>
+        <EmptyState v-if="!prices.stores.length">No purchases yet.</EmptyState>
+        <ListRow v-for="s in prices.stores" :key="s.storeId ?? 'unknown'">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              {{ s.storeName }}
+              <Badge
+                v-if="prices.cheapestStore?.storeId === s.storeId && prices.stores.length > 1"
+                variant="success"
+              >
+                cheapest
+              </Badge>
+            </div>
+            <div class="text-sm text-muted-foreground">
+              last {{ formatDate(s.lastDate) }} · {{ s.observations }}× · {{ money(s.min) }}–{{
+                perUnit(s.max, s.per)
+              }}
+            </div>
+          </div>
+          <div class="text-right tabular">
+            <div>{{ money(s.lastPrice) }}</div>
+            <div class="text-sm text-muted-foreground">
+              {{ perUnit(s.lastNormalized, s.per) }}<span v-if="s.lastOnPromo"> · promo</span>
+            </div>
+          </div>
+        </ListRow>
+      </List>
+    </Section>
+
+    <Section
+      v-if="prices.history.length > 1"
+      :title="`Price over time (per ${prices.history[0].per})`"
+    >
+      <Card><PriceChart :history="prices.history" /></Card>
+    </Section>
+
+    <Section v-if="prices.history.length" title="History">
+      <List>
+        <ListRow
+          v-for="o in [...prices.history].reverse()"
+          :key="o.purchaseId"
+          :as="Link"
+          :href="urlFor('trips.show', { id: o.tripId })"
+        >
+          <div class="flex-1">
+            <div>{{ formatDate(o.date) }}</div>
+            <div class="text-sm text-muted-foreground">{{ o.storeName ?? '—' }}</div>
+          </div>
+          <div class="text-right tabular">
+            <div>
+              {{ money(o.lineTotal) }}
+              <span v-if="o.discount" class="text-sm text-price-down"
+                >−{{ money(o.discount) }}</span
+              >
+            </div>
+            <div class="text-sm text-muted-foreground">{{ perUnit(o.normalizedPrice, o.per) }}</div>
+          </div>
+        </ListRow>
+      </List>
+    </Section>
+
+    <Section title="Manage">
+      <Button v-if="!editing" variant="outline" class="w-fit" @click="editing = true"
+        >Edit product</Button
+      >
+      <Card v-else class="grid gap-6">
+        <form class="grid gap-4" @submit.prevent="save">
+          <Field label="Name" for="name" :error="form.errors.name">
+            <Input id="name" v-model="form.name" />
+          </Field>
+          <div class="grid grid-cols-2 gap-3">
+            <Field label="Brand" for="brand"><Input id="brand" v-model="form.brand" /></Field>
+            <Field label="Category" for="category"
+              ><Input id="category" v-model="form.category"
+            /></Field>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <Field label="Size" for="sizeValue" :error="form.errors.sizeValue">
+              <Input id="sizeValue" v-model.number="form.sizeValue" type="number" step="any" />
+            </Field>
+            <Field label="Unit" for="sizeUnit">
+              <Select
+                id="sizeUnit"
+                v-model="form.sizeUnit"
+                placeholder="—"
+                :options="SIZE_UNITS.map((u) => ({ value: u, label: u }))"
+              />
+            </Field>
+          </div>
+          <Field
+            label="Receipt aliases"
+            for="aliases"
+            hint="One per line: how receipts print this product"
+          >
+            <Textarea id="aliases" v-model="form.aliasesText" rows="3" />
+          </Field>
+          <div class="flex gap-2">
+            <Button type="submit" :disabled="form.processing">Save</Button>
+            <Button type="button" variant="ghost" @click="editing = false">Cancel</Button>
+          </div>
+        </form>
+        <div class="grid gap-2">
+          <Field label="Merge a duplicate into this product" for="merge">
+            <Input
+              id="merge"
+              v-model="mergeQuery"
+              placeholder="Search duplicate…"
+              @input="searchDuplicates"
+            />
+          </Field>
+          <List v-if="candidates.length">
+            <ListRow
+              v-for="c in candidates"
+              :key="c.id"
+              as="button"
+              type="button"
+              class="w-full text-left"
+              @click="merge(c)"
+            >
+              Merge “{{ c.name }}” ({{ c.purchaseCount }}×)
+            </ListRow>
+          </List>
+        </div>
+      </Card>
+    </Section>
+  </Page>
+</template>

@@ -1,0 +1,14 @@
+services:
+  basket:
+    build: .
+    image: basket:latest
+    restart: unless-stopped
+    ports:
+      - '3333:3333'
+    environment:
+      APP_KEY: ${APP_KEY:?set APP_KEY in .env (node ace generate:key --show)}
+      APP_URL: ${APP_URL:-http://localhost:3333}
+      TZ: ${TZ:-UTC}
+    volumes:
+      # The SQLite database and the receipt photos
+      - ./data:/data

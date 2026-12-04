@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import { Head } from '@inertiajs/vue3'
+import { Link } from '@adonisjs/inertia/vue'
+import AuthLayout from '~/layouts/auth.vue'
+import Button from '~/components/ui/button.vue'
+
+defineOptions({ layout: AuthLayout })
+</script>
+
+<template>
+  <Head title="Not found" />
+  <div class="grid gap-3">
+    <h1 class="text-2xl font-semibold">Not found</h1>
+    <p class="text-muted-foreground">This page doesn't exist, or it was deleted.</p>
+    <Button :as="Link" href="/" class="w-fit">Back home</Button>
+  </div>
+</template>

@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    env:
+      TZ: UTC
+      PORT: 3333
+      HOST: 127.0.0.1
+      LOG_LEVEL: warn
+      APP_KEY: ci-only-app-key-not-a-secret-0000
+      SESSION_DRIVER: memory
+      DB_DATABASE: tmp/test.sqlite3
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Generated files are up to date
+        run: |
+          node ace codegen
+          git diff --exit-code -- .adonisjs || (echo "::error::.adonisjs is stale: run 'node ace codegen' and commit" && exit 1)
+
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
