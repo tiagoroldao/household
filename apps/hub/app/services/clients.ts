@@ -24,11 +24,12 @@ export async function registerClient(
   input: { name: string; redirectUris: string[]; authMethod: AuthMethod }
 ) {
   const id = `client_${randomBytes(9).toString('base64url')}`
+  // No redirect URIs: the first sign-in asks an admin to allow the one it uses
   const secret = input.authMethod === 'none' ? null : randomBytes(32).toString('base64url')
   const client = await Client.create({
     id,
     name: input.name.trim(),
-    redirectUris: [...new Set(input.redirectUris.map((u) => u.trim()).filter(Boolean))],
+    redirectUris: normalizeRedirects(input.redirectUris),
     authMethod: input.authMethod,
     clientSecret: secret ? encryption.encrypt(secret) : null,
     createdBy: admin?.id ?? null,
@@ -36,11 +37,51 @@ export async function registerClient(
   return { client, secret }
 }
 
+function normalizeRedirects(uris: string[]) {
+  return [...new Set(uris.map((u) => u.trim()).filter(Boolean))]
+}
+
+/** A redirect URI an admin may allow: absolute, and not a script or a file */
+export function acceptableRedirect(uri: string) {
+  if (!URL.canParse(uri)) return false
+  return !['javascript:', 'data:', 'file:', 'blob:'].includes(new URL(uri).protocol)
+}
+
+export class ClientError extends Error {}
+
+/** Rename a client, or change where it may send members back */
+export async function updateClient(id: string, input: { name: string; redirectUris: string[] }) {
+  const client = await Client.findOrFail(id)
+  client.name = input.name.trim()
+  client.redirectUris = normalizeRedirects(input.redirectUris)
+  await client.save()
+  return client
+}
+
+/**
+ * A client with no redirect URI yet learns its first one: the admin saw the
+ * sign-in it started and allowed where it comes back to. Once it has one,
+ * changes go through editing the client.
+ */
+export async function learningClient(id: string) {
+  const client = await Client.find(id)
+  return client && client.redirectUris.length === 0 ? client : null
+}
+
+export async function allowRedirect(id: string, uri: string) {
+  const client = await learningClient(id)
+  if (!client) throw new ClientError('This client already has its redirect URIs: edit it instead')
+  if (!acceptableRedirect(uri)) throw new ClientError(`"${uri}" can't be a redirect URI`)
+  client.redirectUris = [uri]
+  await client.save()
+  return client
+}
+
 /** oidc-provider's view of a registered client (app/oidc/adapter.ts) */
 export function clientMetadata(client: Client) {
-  const loopback = client.redirectUris.every((u) =>
-    /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(u)
-  )
+  const loopback =
+    client.redirectUris.length > 0 &&
+    client.redirectUris.every((u) => /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(u))
   return {
     client_id: client.id,
     client_name: client.name,

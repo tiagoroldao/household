@@ -13,7 +13,8 @@
     "check": "npm run check --workspaces --if-present",
     "test": "npm test --workspaces --if-present",
     "format": "npm run format --workspaces --if-present",
-    "new:app": "node scripts/new_app.js"
+    "new:app": "node scripts/new_app.js",
+    "tunnel": "cloudflared tunnel --config \"${HOUSEHOLD_TUNNEL_CONFIG:-$HOME/.cloudflared/household-dev.yml}\" run"
   },
   "engines": {
     "node": ">=24"

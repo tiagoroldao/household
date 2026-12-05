@@ -6,7 +6,7 @@ The household's directory and identity provider ([platform ADR 0002](../../docs/
 
 - **Apps**: the household's apps. Admins add one by URL (the hub reads its manifest and shows the secret for the app's `HUB_CLIENT_SECRET`), read its manifest again, rotate its secret, remove it.
 - **People**: everyone in the household. Admins add people who don't sign in (children), and make invite links (7 days, used once) for someone new or someone already here; the invited person picks their own email and password. Nobody signs up.
-- **Clients**: MCP clients (claude.ai, Claude Code…), added by admins; each gets a client ID and, unless public, a secret shown once. Removing one disconnects it for every member.
+- **Clients**: MCP clients (claude.ai, Claude Code, Gemini…), added by admins; each gets a client ID and, unless public, a secret shown once. Admins edit a client's name and redirect addresses; removing one disconnects it for every member. A client added without a redirect address (when the client doesn't publish it) learns it on its first sign-in: the hub asks the admin to allow the address it asked for, then carries on. Refused OAuth requests are logged with the client and the address it asked for.
 - **Access**: a member's connected clients (what each may do in which app; disconnect) and personal tokens (per app: none, read, read and change).
 - Sign-in and consent screens for OpenID Connect; `/invite/<token>` makes an account from an invite. On a fresh install the hub logs a one-time admin invite at startup (valid 24 hours; `HUB_ADMIN_EMAIL` fills in its email).
 

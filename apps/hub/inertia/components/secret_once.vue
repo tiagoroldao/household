@@ -28,16 +28,18 @@ async function copy() {
 </script>
 
 <template>
-  <Card v-if="secret" class="mb-6 grid gap-2 border-primary">
-    <div class="flex items-center gap-2 font-medium">
-      <KeyRound class="size-4" /> {{ secret.label }}
+  <Card v-if="secret" class="mb-6 grid grid-cols-1 gap-2 border-primary">
+    <div class="flex items-start gap-2 font-medium">
+      <KeyRound class="mt-1 size-4 shrink-0" />
+      <span class="min-w-0 break-words">{{ secret.label }}</span>
     </div>
     <p class="text-sm text-muted-foreground">Copy it now: it won't be shown again.</p>
-    <div class="flex items-center gap-2">
-      <code class="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 font-mono text-sm">{{
-        secret.value
-      }}</code>
-      <Button variant="outline" size="sm" @click="copy"
+    <div class="flex items-start gap-2">
+      <code
+        class="min-w-0 flex-1 rounded bg-muted px-2 py-1 font-mono text-sm break-all select-all"
+        >{{ secret.value }}</code
+      >
+      <Button variant="outline" size="sm" class="shrink-0" @click="copy"
         ><Copy /> {{ copied ? 'Copied' : 'Copy' }}</Button
       >
     </div>

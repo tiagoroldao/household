@@ -14,6 +14,7 @@ declare module '@adonisjs/inertia/types' {
     'auth/consent': ExtractProps<(typeof import('../../inertia/pages/auth/consent.vue'))['default']>
     'auth/invite': ExtractProps<(typeof import('../../inertia/pages/auth/invite.vue'))['default']>
     'auth/login': ExtractProps<(typeof import('../../inertia/pages/auth/login.vue'))['default']>
+    'clients/allow_redirect': ExtractProps<(typeof import('../../inertia/pages/clients/allow_redirect.vue'))['default']>
     'clients/index': ExtractProps<(typeof import('../../inertia/pages/clients/index.vue'))['default']>
     'errors/not_found': ExtractProps<(typeof import('../../inertia/pages/errors/not_found.vue'))['default']>
     'errors/server_error': ExtractProps<(typeof import('../../inertia/pages/errors/server_error.vue'))['default']>

@@ -116,6 +116,12 @@ const routes = {
     tokens: [[0,"access"]],
     types: placeholder as Registry['access.index']['types'],
   },
+  'clients.redirect': {
+    methods: ["GET","HEAD"],
+    pattern: '/clients/:id/redirect',
+    tokens: [[0,"clients"],[1,"id"],[0,"redirect"]],
+    types: placeholder as Registry['clients.redirect']['types'],
+  },
   'access.tokens.store': {
     methods: ["POST"],
     pattern: '/access/tokens',
@@ -193,6 +199,18 @@ const routes = {
     pattern: '/clients',
     tokens: [[0,"clients"]],
     types: placeholder as Registry['clients.store']['types'],
+  },
+  'clients.update': {
+    methods: ["PUT"],
+    pattern: '/clients/:id',
+    tokens: [[0,"clients"],[1,"id"]],
+    types: placeholder as Registry['clients.update']['types'],
+  },
+  'clients.redirect.allow': {
+    methods: ["POST"],
+    pattern: '/clients/:id/redirect',
+    tokens: [[0,"clients"],[1,"id"],[0,"redirect"]],
+    types: placeholder as Registry['clients.redirect.allow']['types'],
   },
   'clients.destroy': {
     methods: ["DELETE"],

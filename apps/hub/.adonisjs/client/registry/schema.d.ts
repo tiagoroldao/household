@@ -242,6 +242,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/access_controller').default['index']>>>
     }
   }
+  'clients.redirect': {
+    methods: ["GET","HEAD"]
+    pattern: '/clients/:id/redirect'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['redirect']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['redirect']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['redirect']>>>
+    }
+  }
   'access.tokens.store': {
     methods: ["POST"]
     pattern: '/access/tokens'
@@ -409,6 +422,32 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'clients.update': {
+    methods: ["PUT"]
+    pattern: '/clients/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/account').clientUpdateValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/account').clientUpdateValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'clients.redirect.allow': {
+    methods: ["POST"]
+    pattern: '/clients/:id/redirect'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/account').allowRedirectValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/account').allowRedirectValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['allowRedirect']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['allowRedirect']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['allowRedirect']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'clients.destroy': {

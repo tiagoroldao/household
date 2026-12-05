@@ -9,10 +9,15 @@ export default class SessionController {
     return inertia.render('auth/login', { interaction: null, firstBoot })
   }
 
-  async store({ request, auth, response }: HttpContext) {
+  async store({ request, auth, response, session }: HttpContext) {
     const { email, password } = await request.validateUsing(loginValidator)
     const account = await Account.verifyCredentials(email, password)
     await auth.use('web').login(account)
+    // Back to the page that asked for a sign-in: only a path on the hub
+    const intended = session.pull('intended')
+    if (typeof intended === 'string' && intended.startsWith('/') && !intended.startsWith('//')) {
+      return response.redirect().withQs(false).toPath(intended)
+    }
     return response.redirect().toRoute('home')
   }
 

@@ -106,6 +106,8 @@ MCP clients follow it to the hub and send the member through sign-in and consent
 
 An app's own pages sign members in with OpenID Connect against the hub: authorization code with PKCE, client id = the app's id, client secret = the secret the hub showed when the app was registered, redirect URI = `<base URL>/auth/callback`. The app keeps the member in its own session; signing in to one app signs in to all (one hub session).
 
+An app that isn't set up yet (not registered in the hub, registered under another URL, no secret or a refused one) should say what to fix instead of failing: it can check before sending a member to the hub, from `/.well-known/household.json` (is its id there, at its URL?) and any request authenticated as the app (`401`: the secret is wrong). `@household/kit` does this.
+
 ### 5.4 Boundaries
 
 - **Per app**: a client gets only the apps, and the scopes, the member granted it. Members review and revoke connected clients and personal tokens in the hub.

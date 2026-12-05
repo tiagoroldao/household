@@ -16,5 +16,6 @@ declare module '@adonisjs/inertia/types' {
     'chores/today': ExtractProps<(typeof import('../../inertia/pages/chores/today.vue'))['default']>
     'errors/not_found': ExtractProps<(typeof import('../../inertia/pages/errors/not_found.vue'))['default']>
     'errors/server_error': ExtractProps<(typeof import('../../inertia/pages/errors/server_error.vue'))['default']>
+    'errors/setup_needed': ExtractProps<(typeof import('../../inertia/pages/errors/setup_needed.vue'))['default']>
   }
 }

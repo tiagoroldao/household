@@ -57,6 +57,31 @@ Then:
 
 Ports: hub 3330, Basket 3333, template 3340, Journal 3350, Chores 3360; each test server uses the next port.
 
+### Public names in development
+
+LLM clients like claude.ai, and phones, need HTTPS names. A [Cloudflare tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) gives the dev servers stable ones, with no open ports. Once:
+
+```sh
+cloudflared tunnel login                         # pick your domain
+cloudflared tunnel create household-dev
+for h in hub basket journal chores; do cloudflared tunnel route dns household-dev hh-$h.example.com; done
+```
+
+Then write `~/.cloudflared/household-dev.yml`. It stays out of the repository, and `HOUSEHOLD_TUNNEL_CONFIG` points elsewhere:
+
+```yaml
+tunnel: <tunnel id>
+credentials-file: /Users/<you>/.cloudflared/<tunnel id>.json
+ingress:
+  - { hostname: hh-hub.example.com, service: http://localhost:3330 }
+  - { hostname: hh-basket.example.com, service: http://localhost:3333 }
+  - { hostname: hh-journal.example.com, service: http://localhost:3350 }
+  - { hostname: hh-chores.example.com, service: http://localhost:3360 }
+  - service: http_status:404
+```
+
+In each app's `.env`, set `APP_URL` to its public name and `HUB_URL` to the hub's. The hub's URL is the issuer, so sign in through the public names, not `localhost`. Register the apps in the hub by their public names. Run `npm run tunnel` next to `npm run dev`. Vite's hot reload doesn't pass through the tunnel: reload the page.
+
 ## Connecting an LLM
 
 Every app's MCP endpoint is `<app URL>/mcp`; the hub's is `<hub URL>/mcp` (which apps exist, the people, resolving links).

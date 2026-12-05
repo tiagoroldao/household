@@ -159,6 +159,23 @@ test.group('OpenID Connect', (group) => {
     assert.equal(tokens.error, 'invalid_client')
   })
 
+  test('a client without a redirect URI asks an admin on its first sign-in', async ({ assert }) => {
+    const { account: admin } = await member({ isAdmin: true })
+    const { client } = await registerClient(admin, {
+      name: 'Gemini',
+      redirectUris: [],
+      authMethod: 'client_secret_basic',
+    })
+    const { challenge } = pkce()
+    const response = await fetch(
+      `${BASE}${authorizeUrl(client.id, challenge, 'http://basket.test', 'basket:read')}`,
+      { redirect: 'manual' }
+    )
+    const location = response.headers.get('location')!
+    assert.match(location, new RegExp(`^/clients/${client.id}/redirect\\?`))
+    assert.equal(new URL(location, BASE).searchParams.get('redirect_uri'), REDIRECT)
+  })
+
   test('removing a client disconnects it for everyone', async ({ assert }) => {
     const { account, password } = await member()
     await app('basket')

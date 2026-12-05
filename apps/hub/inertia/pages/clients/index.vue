@@ -5,7 +5,7 @@
  */
 import { ref } from 'vue'
 import { Form } from '@adonisjs/inertia/vue'
-import { Trash } from '@lucide/vue'
+import { Pencil, Trash } from '@lucide/vue'
 import type { ClientView } from '@shared/views'
 import AppLayout from '~/layouts/app.vue'
 import Page from '~/components/page.vue'
@@ -41,6 +41,18 @@ function preset(label: string) {
   name.value = label
   redirectUris.value = props.known[label]
 }
+/** The client being edited, and its form */
+const editing = ref<string | null>(null)
+const edit = ref({ name: '', redirectUris: '' })
+function toggleEdit(c: ClientView) {
+  if (editing.value === c.id) {
+    editing.value = null
+    return
+  }
+  edit.value = { name: c.name, redirectUris: c.redirectUris.join('\n') }
+  editing.value = c.id
+}
+
 function reset() {
   name.value = ''
   redirectUris.value = ''
@@ -57,7 +69,7 @@ function reset() {
 
     <List>
       <EmptyState v-if="!clients.length">No clients yet.</EmptyState>
-      <ListRow v-for="c in clients" :key="c.id">
+      <ListRow v-for="c in clients" :key="c.id" class="flex-wrap items-start">
         <div class="flex min-w-0 flex-1 flex-col">
           <span>{{ c.name }}</span>
           <span class="truncate font-mono text-xs text-muted-foreground">{{ c.id }}</span>
@@ -67,8 +79,19 @@ function reset() {
             class="truncate text-xs text-muted-foreground"
             >{{ uri }}</span
           >
+          <span v-if="!c.redirectUris.length" class="text-xs text-warning"
+            >No redirect address yet: its first sign-in asks an admin to allow one</span
+          >
         </div>
         <Badge v-if="c.authMethod === 'none'" variant="outline">public</Badge>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          :aria-label="editing === c.id ? 'Stop editing' : 'Edit'"
+          @click="toggleEdit(c)"
+          ><Pencil
+        /></Button>
         <Form route="clients.destroy" :params="{ id: c.id }">
           <Button
             type="submit"
@@ -77,6 +100,35 @@ function reset() {
             aria-label="Remove, and disconnect it everywhere"
             ><Trash
           /></Button>
+        </Form>
+        <Form
+          v-if="editing === c.id"
+          v-slot="{ errors, processing }"
+          route="clients.update"
+          :params="{ id: c.id }"
+          class="grid w-full gap-3 pt-2"
+          @success="editing = null"
+        >
+          <Field label="Name" :for="`name-${c.id}`" :error="errors.name">
+            <Input :id="`name-${c.id}`" v-model="edit.name" name="name" />
+          </Field>
+          <Field
+            label="Redirect URIs"
+            :for="`uris-${c.id}`"
+            :error="errors.redirectUris"
+            hint="One per line. Empty: its next sign-in asks an admin to allow the one it uses"
+          >
+            <Textarea
+              :id="`uris-${c.id}`"
+              v-model="edit.redirectUris"
+              name="redirectUris"
+              class="font-mono text-sm"
+            />
+          </Field>
+          <div class="flex gap-2">
+            <Button type="submit" size="sm" :disabled="processing">Save</Button>
+            <Button type="button" size="sm" variant="ghost" @click="editing = null">Cancel</Button>
+          </div>
         </Form>
       </ListRow>
     </List>
@@ -106,7 +158,7 @@ function reset() {
           label="Redirect URIs"
           for="redirectUris"
           :error="errors.redirectUris"
-          hint="One per line: where the client receives the sign-in result"
+          hint="One per line: where the client receives the sign-in result. Unknown? Leave it empty: its first sign-in asks you to allow the one it uses"
         >
           <Textarea
             id="redirectUris"

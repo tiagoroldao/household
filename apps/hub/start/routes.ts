@@ -52,6 +52,8 @@ router
     router.post('logout', [controllers.Session, 'destroy']).as('session.destroy')
     router.get('people', [controllers.People, 'index']).as('people.index')
     router.get('access', [controllers.Access, 'index']).as('access.index')
+    // A client's first sign-in (no redirect URI yet): admins allow it here
+    router.get('clients/:id/redirect', [controllers.Clients, 'redirect']).as('clients.redirect')
     router.post('access/tokens', [controllers.Access, 'storeToken']).as('access.tokens.store')
     router
       .delete('access/tokens/:id', [controllers.Access, 'destroyToken'])
@@ -74,6 +76,10 @@ router
     router.delete('invites/:id', [controllers.Invites, 'destroy']).as('invites.destroy')
     router.get('clients', [controllers.Clients, 'index']).as('clients.index')
     router.post('clients', [controllers.Clients, 'store']).as('clients.store')
+    router.put('clients/:id', [controllers.Clients, 'update']).as('clients.update')
+    router
+      .post('clients/:id/redirect', [controllers.Clients, 'allowRedirect'])
+      .as('clients.redirect.allow')
     router.delete('clients/:id', [controllers.Clients, 'destroy']).as('clients.destroy')
   })
   .use([middleware.auth(), middleware.admin()])

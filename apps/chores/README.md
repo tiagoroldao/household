@@ -13,7 +13,7 @@ node ace migration:run
 npm run dev                       # or `npm run dev` at the root: the hub and every app
 ```
 
-The app signs members in through the hub, so register it there once (hub → Apps → Add, with `APP_URL`) and put the secret it shows in `.env` as `HUB_CLIENT_SECRET`. `ace` commands need it set too (any value will do before registering: `HUB_CLIENT_SECRET=dev node ace …`).
+The app signs members in through the hub, so register it there once (hub → Apps → Add, with `APP_URL`) and put the secret it shows in `.env` as `HUB_CLIENT_SECRET`. Until then, its pages say what's missing.
 
 "Today" is the server's day: set `TZ` in `.env` to the household's time zone.
 

@@ -33,9 +33,21 @@ export const inviteValidator = vine.create({
 /** An MCP client, registered by an admin */
 export const clientValidator = vine.create({
   name: vine.string().trim().minLength(1).maxLength(80),
-  // One per line
-  redirectUris: vine.string().trim().minLength(1),
+  // One per line; none: the first sign-in asks an admin to allow it
+  redirectUris: vine.string().trim().optional(),
   authMethod: vine.enum(['client_secret_basic', 'client_secret_post', 'none'] as const),
+})
+
+export const clientUpdateValidator = vine.create({
+  name: vine.string().trim().minLength(1).maxLength(80),
+  redirectUris: vine.string().trim().optional(),
+})
+
+/** Allowing the redirect URI a client's first sign-in asked for */
+export const allowRedirectValidator = vine.create({
+  uri: vine.string().trim(),
+  // The sign-in request to resume, as it came
+  query: vine.string(),
 })
 
 export const appValidator = vine.create({

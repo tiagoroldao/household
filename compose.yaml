@@ -47,7 +47,7 @@ services:
       APP_KEY: ${BASKET_APP_KEY:?set BASKET_APP_KEY}
       APP_URL: https://${BASKET_HOST}
       HOUSEHOLD_APP_ID: basket
-      HUB_CLIENT_SECRET: ${BASKET_HUB_CLIENT_SECRET:-unregistered}
+      HUB_CLIENT_SECRET: ${BASKET_HUB_CLIENT_SECRET:-}
       # Receipt photos, next to the database
       STORAGE_PATH: /data
     volumes: ['./data/basket:/data']
@@ -60,7 +60,7 @@ services:
       APP_KEY: ${JOURNAL_APP_KEY:?set JOURNAL_APP_KEY}
       APP_URL: https://${JOURNAL_HOST}
       HOUSEHOLD_APP_ID: journal
-      HUB_CLIENT_SECRET: ${JOURNAL_HUB_CLIENT_SECRET:-unregistered}
+      HUB_CLIENT_SECRET: ${JOURNAL_HUB_CLIENT_SECRET:-}
     volumes: ['./data/journal:/data']
 
   chores:
@@ -71,5 +71,5 @@ services:
       APP_KEY: ${CHORES_APP_KEY:?set CHORES_APP_KEY}
       APP_URL: https://${CHORES_HOST}
       HOUSEHOLD_APP_ID: chores
-      HUB_CLIENT_SECRET: ${CHORES_HUB_CLIENT_SECRET:-unregistered}
+      HUB_CLIENT_SECRET: ${CHORES_HUB_CLIENT_SECRET:-}
     volumes: ['./data/chores:/data']

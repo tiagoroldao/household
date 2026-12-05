@@ -27,7 +27,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   // from registering it in the hub, and the hub's public URL
   HOUSEHOLD_APP_ID: Env.schema.string(),
   HUB_URL: Env.schema.string({ format: 'url', tld: false }),
-  HUB_CLIENT_SECRET: Env.schema.secret(),
+  // Empty until the app is registered in the hub: it then shows what to do
+  HUB_CLIENT_SECRET: Env.schema.secret.optional(),
 
   // Session
   SESSION_DRIVER: Env.schema.enum(['cookie', 'memory', 'database'] as const),

@@ -110,6 +110,7 @@ export function appView(app: App): AppView {
     sensitivity: manifest.auth.sensitivity,
     scopes: manifest.auth.scopes,
     linkTypes: manifest.links.types.map((t) => t.name),
+    mcpUrl: manifest.mcp.url,
   }
 }
 

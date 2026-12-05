@@ -1,10 +1,12 @@
 import Provider, { errors, type Configuration, type KoaContextWithOIDC } from 'oidc-provider'
 import app from '@adonisjs/core/services/app'
+import logger from '@adonisjs/core/services/logger'
 import env from '#start/env'
 import SqliteAdapter, { pruneExpired } from '#oidc/adapter'
 import { signingKeys } from '#services/keys'
 import { accountClaims } from '#services/people'
 import { appForResource, isHubResource } from '#services/apps'
+import { learningClient } from '#services/clients'
 
 /**
  * The household's OAuth 2.1 / OpenID Connect provider
@@ -169,8 +171,24 @@ export function oidcProvider() {
   instance ??= (async () => {
     await pruneExpired()
     const provider = new Provider(env.get('APP_URL'), await configuration())
-    // Behind a TLS-terminating proxy in production (compose.yaml)
-    provider.proxy = app.inProduction
+    // Behind a TLS-terminating proxy: Caddy in compose.yaml, or a Cloudflare
+    // tunnel in development (npm run tunnel)
+    provider.proxy = app.inProduction || env.get('APP_URL').startsWith('https:')
+    // A client without redirect URIs yet: its first sign-in asks an admin to
+    // allow the one it uses, instead of failing (ClientsController.redirect)
+    provider.use(async (ctx, next) => {
+      const clientId = ctx.query.client_id
+      if (
+        ctx.path === OIDC_ROUTES.authorization &&
+        ctx.method === 'GET' &&
+        typeof clientId === 'string' &&
+        typeof ctx.query.redirect_uri === 'string' &&
+        (await learningClient(clientId))
+      ) {
+        return ctx.redirect(`/clients/${encodeURIComponent(clientId)}/redirect?${ctx.querystring}`)
+      }
+      return next()
+    })
     // Signing out (from any app) ends the hub's own session too, or the next
     // sign-in would go through without asking
     provider.use(async (ctx, next) => {
@@ -179,6 +197,7 @@ export function oidcProvider() {
         ctx.cookies.set(SESSION_COOKIE, null, { path: '/' })
       }
     })
+    logRefusals(provider)
     return provider
   })().catch((error) => {
     instance = undefined
@@ -188,3 +207,31 @@ export function oidcProvider() {
 }
 
 export type OidcContext = KoaContextWithOIDC
+
+/**
+ * Refused OAuth requests, in the log: the member only sees an error page,
+ * and setting up a client (Clients) needs to know what it asked for
+ */
+function logRefusals(provider: Provider) {
+  const describe = (ctx: KoaContextWithOIDC, error: Error & { error_description?: string }) => {
+    const params = (ctx.oidc?.params ?? ctx.query ?? {}) as Record<string, unknown>
+    return {
+      path: ctx.path,
+      clientId: params.client_id,
+      redirectUri: params.redirect_uri,
+      resource: params.resource,
+      scope: params.scope,
+      error: error.message,
+      description: error.error_description,
+    }
+  }
+  provider.on('authorization.error', (ctx, error) =>
+    logger.warn(describe(ctx, error), 'OAuth authorization refused')
+  )
+  provider.on('grant.error', (ctx, error) =>
+    logger.warn(describe(ctx, error), 'OAuth token request refused')
+  )
+  provider.on('server_error', (ctx, error) =>
+    logger.error({ ...describe(ctx, error), stack: error.stack }, 'OAuth server error')
+  )
+}

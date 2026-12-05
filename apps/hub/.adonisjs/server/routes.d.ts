@@ -22,6 +22,7 @@ export type ScannedRoutes = {
     'session.destroy': { paramsTuple?: []; params?: {} }
     'people.index': { paramsTuple?: []; params?: {} }
     'access.index': { paramsTuple?: []; params?: {} }
+    'clients.redirect': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'access.tokens.store': { paramsTuple?: []; params?: {} }
     'access.tokens.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'access.connections.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -35,6 +36,8 @@ export type ScannedRoutes = {
     'invites.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'clients.index': { paramsTuple?: []; params?: {} }
     'clients.store': { paramsTuple?: []; params?: {} }
+    'clients.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'clients.redirect.allow': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'clients.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
@@ -49,6 +52,7 @@ export type ScannedRoutes = {
     'home': { paramsTuple?: []; params?: {} }
     'people.index': { paramsTuple?: []; params?: {} }
     'access.index': { paramsTuple?: []; params?: {} }
+    'clients.redirect': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'apps.index': { paramsTuple?: []; params?: {} }
     'clients.index': { paramsTuple?: []; params?: {} }
   }
@@ -64,6 +68,7 @@ export type ScannedRoutes = {
     'home': { paramsTuple?: []; params?: {} }
     'people.index': { paramsTuple?: []; params?: {} }
     'access.index': { paramsTuple?: []; params?: {} }
+    'clients.redirect': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'apps.index': { paramsTuple?: []; params?: {} }
     'clients.index': { paramsTuple?: []; params?: {} }
   }
@@ -82,10 +87,12 @@ export type ScannedRoutes = {
     'apps.rotate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invites.store': { paramsTuple?: []; params?: {} }
     'clients.store': { paramsTuple?: []; params?: {} }
+    'clients.redirect.allow': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   OPTIONS: {
   }
   PUT: {
+    'clients.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   PATCH: {
   }

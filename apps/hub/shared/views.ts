@@ -26,6 +26,8 @@ export type AppView = {
   name: string
   description: string
   url: string
+  /** Where LLM clients connect (the manifest's mcp.url) */
+  mcpUrl: string
   version: string
   sensitivity: 'normal' | 'private'
   scopes: Record<string, string>

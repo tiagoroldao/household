@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Making one's account from an invite link */
+import { ref } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import { Form } from '@adonisjs/inertia/vue'
 import PlainLayout from '~/layouts/plain.vue'
@@ -10,7 +11,12 @@ import Input from '@household/ui/components/input.vue'
 
 defineOptions({ layout: PlainLayout })
 
-defineProps<{ invite: { token: string; name: string; email: string; isAdmin: boolean } | null }>()
+const props = defineProps<{
+  invite: { token: string; name: string; email: string; isAdmin: boolean } | null
+}>()
+// Pre-filled from the invite, then the person's own (a fixed :value would undo typing)
+const name = ref(props.invite?.name ?? '')
+const email = ref(props.invite?.email ?? '')
 </script>
 
 <template>
@@ -37,19 +43,19 @@ defineProps<{ invite: { token: string; name: string; email: string; isAdmin: boo
       <Field label="Your name" for="name" :error="errors.name">
         <Input
           id="name"
+          v-model="name"
           name="name"
           autocomplete="name"
-          :value="invite.name"
           :aria-invalid="!!errors.name"
         />
       </Field>
       <Field label="Email" for="email" :error="errors.email">
         <Input
           id="email"
+          v-model="email"
           name="email"
           type="email"
           autocomplete="username"
-          :value="invite.email"
           :aria-invalid="!!errors.email"
         />
       </Field>

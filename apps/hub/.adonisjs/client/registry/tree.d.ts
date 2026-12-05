@@ -44,16 +44,20 @@ export interface ApiDefinition {
       destroy: typeof routes['access.connections.destroy']
     }
   }
+  clients: {
+    redirect: typeof routes['clients.redirect'] & {
+      allow: typeof routes['clients.redirect.allow']
+    }
+    index: typeof routes['clients.index']
+    store: typeof routes['clients.store']
+    update: typeof routes['clients.update']
+    destroy: typeof routes['clients.destroy']
+  }
   apps: {
     index: typeof routes['apps.index']
     store: typeof routes['apps.store']
     refresh: typeof routes['apps.refresh']
     rotate: typeof routes['apps.rotate']
     destroy: typeof routes['apps.destroy']
-  }
-  clients: {
-    index: typeof routes['clients.index']
-    store: typeof routes['clients.store']
-    destroy: typeof routes['clients.destroy']
   }
 }

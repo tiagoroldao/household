@@ -8,38 +8,40 @@ export type ScannedRoutes = {
     'entries.index': { paramsTuple?: []; params?: {} }
     'entries.create': { paramsTuple?: []; params?: {} }
     'entries.store': { paramsTuple?: []; params?: {} }
-    'entries.show': { paramsTuple: [ParamValue]; params: { id: ParamValue } }
-    'entries.edit': { paramsTuple: [ParamValue]; params: { id: ParamValue } }
-    'entries.update': { paramsTuple: [ParamValue]; params: { id: ParamValue } }
-    'entries.destroy': { paramsTuple: [ParamValue]; params: { id: ParamValue } }
+    'entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'entries.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'entries.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'entries.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'access_log.index': { paramsTuple?: []; params?: {} }
   }
   GET: {
     'health': { paramsTuple?: []; params?: {} }
     'entries.index': { paramsTuple?: []; params?: {} }
     'entries.create': { paramsTuple?: []; params?: {} }
-    'entries.show': { paramsTuple: [ParamValue]; params: { id: ParamValue } }
-    'entries.edit': { paramsTuple: [ParamValue]; params: { id: ParamValue } }
+    'entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'entries.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'access_log.index': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'health': { paramsTuple?: []; params?: {} }
     'entries.index': { paramsTuple?: []; params?: {} }
     'entries.create': { paramsTuple?: []; params?: {} }
-    'entries.show': { paramsTuple: [ParamValue]; params: { id: ParamValue } }
-    'entries.edit': { paramsTuple: [ParamValue]; params: { id: ParamValue } }
+    'entries.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'entries.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'access_log.index': { paramsTuple?: []; params?: {} }
   }
-  OPTIONS: {}
+  OPTIONS: {
+  }
   POST: {
     'entries.store': { paramsTuple?: []; params?: {} }
   }
   PUT: {
-    'entries.update': { paramsTuple: [ParamValue]; params: { id: ParamValue } }
+    'entries.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
-  PATCH: {}
+  PATCH: {
+  }
   DELETE: {
-    'entries.destroy': { paramsTuple: [ParamValue]; params: { id: ParamValue } }
+    'entries.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

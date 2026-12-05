@@ -9,73 +9,57 @@ const placeholder: any = {}
 
 const routes = {
   'health': {
-    methods: ['GET', 'HEAD'],
+    methods: ["GET","HEAD"],
     pattern: '/healthz',
-    tokens: [[0, 'healthz']],
+    tokens: [[0,"healthz"]],
     types: placeholder as Registry['health']['types'],
   },
   'entries.index': {
-    methods: ['GET', 'HEAD'],
+    methods: ["GET","HEAD"],
     pattern: '/',
-    tokens: [[0, '/']],
+    tokens: [[0,"/"]],
     types: placeholder as Registry['entries.index']['types'],
   },
   'entries.create': {
-    methods: ['GET', 'HEAD'],
+    methods: ["GET","HEAD"],
     pattern: '/entries/new',
-    tokens: [
-      [0, 'entries'],
-      [0, 'new'],
-    ],
+    tokens: [[0,"entries"],[0,"new"]],
     types: placeholder as Registry['entries.create']['types'],
   },
   'entries.store': {
-    methods: ['POST'],
+    methods: ["POST"],
     pattern: '/entries',
-    tokens: [[0, 'entries']],
+    tokens: [[0,"entries"]],
     types: placeholder as Registry['entries.store']['types'],
   },
   'entries.show': {
-    methods: ['GET', 'HEAD'],
+    methods: ["GET","HEAD"],
     pattern: '/entries/:id',
-    tokens: [
-      [0, 'entries'],
-      [1, 'id'],
-    ],
+    tokens: [[0,"entries"],[1,"id"]],
     types: placeholder as Registry['entries.show']['types'],
   },
   'entries.edit': {
-    methods: ['GET', 'HEAD'],
+    methods: ["GET","HEAD"],
     pattern: '/entries/:id/edit',
-    tokens: [
-      [0, 'entries'],
-      [1, 'id'],
-      [0, 'edit'],
-    ],
+    tokens: [[0,"entries"],[1,"id"],[0,"edit"]],
     types: placeholder as Registry['entries.edit']['types'],
   },
   'entries.update': {
-    methods: ['PUT'],
+    methods: ["PUT"],
     pattern: '/entries/:id',
-    tokens: [
-      [0, 'entries'],
-      [1, 'id'],
-    ],
+    tokens: [[0,"entries"],[1,"id"]],
     types: placeholder as Registry['entries.update']['types'],
   },
   'entries.destroy': {
-    methods: ['DELETE'],
+    methods: ["DELETE"],
     pattern: '/entries/:id',
-    tokens: [
-      [0, 'entries'],
-      [1, 'id'],
-    ],
+    tokens: [[0,"entries"],[1,"id"]],
     types: placeholder as Registry['entries.destroy']['types'],
   },
   'access_log.index': {
-    methods: ['GET', 'HEAD'],
+    methods: ["GET","HEAD"],
     pattern: '/access-log',
-    tokens: [[0, 'access-log']],
+    tokens: [[0,"access-log"]],
     types: placeholder as Registry['access_log.index']['types'],
   },
 } as const satisfies Record<string, AdonisEndpoint>
