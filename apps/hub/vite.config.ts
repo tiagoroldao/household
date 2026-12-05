@@ -4,6 +4,10 @@ import tailwindcss from '@tailwindcss/vite'
 import adonisjs from '@adonisjs/vite/client'
 
 export default defineConfig({
+  // Tests boot Vite too: with their own cache, or a test run re-optimizes
+  // dependencies under a running dev server, whose pages then stop loading
+  cacheDir: process.env.NODE_ENV === 'test' ? 'node_modules/.vite-test' : 'node_modules/.vite',
+
   plugins: [
     vue(),
     tailwindcss(),

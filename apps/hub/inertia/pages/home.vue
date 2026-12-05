@@ -30,9 +30,14 @@ const page = usePage()
       </EmptyState>
       <ListRow v-for="a in apps" :key="a.id" class="items-start">
         <div class="grid min-w-0 flex-1 gap-1">
-          <a :href="a.url" class="group flex items-center gap-2 font-medium">
+          <a
+            :href="a.url"
+            target="_blank"
+            rel="noopener"
+            class="group flex items-center gap-2 font-medium"
+          >
             <span class="group-hover:underline">{{ a.name }}</span>
-            <ExternalLink class="size-3.5 text-muted-foreground" />
+            <ExternalLink class="size-3.5 text-muted-foreground" aria-label="opens in a new tab" />
             <Badge v-if="a.sensitivity === 'private'" variant="warning"
               ><Lock class="size-3" /> private</Badge
             >
