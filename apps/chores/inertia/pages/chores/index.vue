@@ -1,22 +1,63 @@
 <script setup lang="ts">
-/** Every active chore, by who it's assigned to; archived ones at the end */
-import { ref } from 'vue'
+/**
+ * Every active chore, by who it's assigned to; archived ones at the end.
+ * Filtered by category and by tag through the query string
+ * (?category=<id>|none&tag=<tag>), so a filtered list can be shared.
+ */
+import { computed, ref } from 'vue'
+import { router } from '@inertiajs/vue3'
 import { Link } from '@adonisjs/inertia/vue'
-import { Plus } from '@lucide/vue'
-import type { AssigneeGroup, ChoreView } from '@shared/views'
+import { Plus, X } from '@lucide/vue'
+import type { AssigneeGroup, CategoryView, ChoreListFilter, ChoreView } from '@shared/views'
+import { urlFor } from '~/client'
 import AppLayout from '~/layouts/app.vue'
 import Page from '~/components/page.vue'
 import ChoreRow from '~/components/chore_row.vue'
 import Button from '@household/ui/components/button.vue'
 import EmptyState from '@household/ui/components/empty_state.vue'
+import Field from '@household/ui/components/field.vue'
 import List from '@household/ui/components/list.vue'
 import Section from '@household/ui/components/section.vue'
+import Select from '@household/ui/components/select.vue'
 
 defineOptions({ layout: AppLayout })
 
-defineProps<{ groups: AssigneeGroup[]; archived: ChoreView[] }>()
+const props = defineProps<{
+  groups: AssigneeGroup[]
+  archived: ChoreView[]
+  filter: ChoreListFilter
+  categories: CategoryView[]
+  tags: string[]
+}>()
 
 const showArchived = ref(false)
+const filtered = computed(() => props.filter.category !== null || props.filter.tag !== null)
+
+function show(changes: Partial<ChoreListFilter>) {
+  const next = { ...props.filter, ...changes }
+  const qs: Record<string, string> = {}
+  if (next.category !== null) qs.category = String(next.category)
+  if (next.tag) qs.tag = next.tag
+  router.get(urlFor('chores.index'), qs, { preserveScroll: true })
+}
+
+const categoryOptions = computed(() => [
+  ...props.categories.map((c) => ({ value: String(c.id), label: c.name })),
+  { value: 'none', label: 'Uncategorised' },
+])
+const tagOptions = computed(() => props.tags.map((t) => ({ value: t, label: `#${t}` })))
+
+const category = computed({
+  get: () => (props.filter.category === null ? null : String(props.filter.category)),
+  set: (value: string | number | boolean | null) =>
+    show({
+      category: value === null ? null : value === 'none' ? 'none' : Number(value),
+    }),
+})
+const tag = computed({
+  get: () => props.filter.tag,
+  set: (value: string | number | boolean | null) => show({ tag: value ? String(value) : null }),
+})
 </script>
 
 <template>
@@ -25,8 +66,31 @@ const showArchived = ref(false)
       <Button :as="Link" route="chores.create" size="sm"><Plus /> New chore</Button>
     </template>
 
+    <div v-if="categories.length || tags.length" class="mb-6 grid grid-cols-2 gap-3">
+      <Field v-if="categories.length" label="Category" for="filter-category">
+        <Select
+          id="filter-category"
+          v-model="category"
+          placeholder="All categories"
+          :options="categoryOptions"
+        />
+      </Field>
+      <Field v-if="tags.length" label="Tag" for="filter-tag">
+        <Select id="filter-tag" v-model="tag" placeholder="All tags" :options="tagOptions" />
+      </Field>
+      <Button
+        v-if="filtered"
+        variant="ghost"
+        size="sm"
+        class="col-span-2 w-fit"
+        @click="show({ category: null, tag: null })"
+      >
+        <X /> Show every chore
+      </Button>
+    </div>
+
     <List v-if="!groups.length">
-      <EmptyState>No chores yet.</EmptyState>
+      <EmptyState>{{ filtered ? 'No chores match.' : 'No chores yet.' }}</EmptyState>
     </List>
 
     <Section

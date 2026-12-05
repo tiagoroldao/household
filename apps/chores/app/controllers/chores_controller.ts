@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import {
+  allTags,
   archiveChore,
   archivedChores,
   choresByAssignee,
@@ -12,13 +13,38 @@ import {
   todayBoard,
   updateChore,
 } from '#services/chores'
+import { listCategories } from '#services/categories'
 import { peopleOptions } from '#services/people'
 import {
   archiveValidator,
+  choreFromForm,
   choreValidator,
   completionValidator,
-  scheduleFromForm,
 } from '#validators/chores'
+import type { ChoreListFilter } from '#shared/views'
+import { normaliseTag } from '#shared/tags'
+import { countsFromLastDone } from '#shared/schedules'
+
+/** The chores list's filter, from the query string: ?category=<id>|none&tag=<tag> */
+function listFilter(qs: Record<string, unknown>): ChoreListFilter {
+  const category = typeof qs.category === 'string' ? qs.category : ''
+  const id = Number(category)
+  const tag = typeof qs.tag === 'string' ? normaliseTag(qs.tag) : ''
+  return {
+    category: category === 'none' ? 'none' : Number.isInteger(id) && id > 0 ? id : null,
+    tag: tag || null,
+  }
+}
+
+/** What the chore form picks from: people, categories, and the tags in use */
+async function formOptions() {
+  return {
+    people: await peopleOptions(),
+    categories: await listCategories(),
+    tags: await allTags(),
+    today: today(),
+  }
+}
 
 export default class ChoresController {
   async today({ inertia }: HttpContext) {
@@ -28,11 +54,19 @@ export default class ChoresController {
     })
   }
 
-  async index({ inertia }: HttpContext) {
+  async index({ inertia, request }: HttpContext) {
     const day = today()
+    const filter = listFilter(request.qs())
+    const filtered = filter.category !== null || filter.tag !== null
     return inertia.render('chores/index', {
-      groups: await choresByAssignee(day),
-      archived: await archivedChores(day),
+      groups: await choresByAssignee(day, {
+        category: filter.category ?? undefined,
+        tag: filter.tag ?? undefined,
+      }),
+      archived: filtered ? [] : await archivedChores(day),
+      filter,
+      categories: await listCategories(),
+      tags: await allTags(),
     })
   }
 
@@ -45,24 +79,19 @@ export default class ChoresController {
   }
 
   async create({ inertia }: HttpContext) {
-    return inertia.render('chores/new', { people: await peopleOptions(), today: today() })
+    return inertia.render('chores/new', await formOptions())
   }
 
   async edit({ inertia, params }: HttpContext) {
     return inertia.render('chores/edit', {
       chore: await getChore(Number(params.id), today()),
-      people: await peopleOptions(),
-      today: today(),
+      ...(await formOptions()),
     })
   }
 
   async store({ request, response, session, actor }: HttpContext) {
     const input = await request.validateUsing(choreValidator)
-    const chore = await createChore(
-      { ...input, schedule: scheduleFromForm(input) },
-      actor!,
-      today()
-    )
+    const chore = await createChore(choreFromForm(input, { creating: true }), actor!, today())
     session.flash('success', 'Chore added')
     return response.redirect().toRoute('chores.show', { id: chore.id })
   }
@@ -71,7 +100,7 @@ export default class ChoresController {
     const input = await request.validateUsing(choreValidator)
     const chore = await updateChore(
       Number(params.id),
-      { ...input, schedule: scheduleFromForm(input) },
+      choreFromForm(input, { creating: false }),
       today()
     )
     session.flash('success', 'Saved')
@@ -87,7 +116,8 @@ export default class ChoresController {
 
   async skip({ response, session, params }: HttpContext) {
     const { chore } = await skipChore(Number(params.id), today())
-    session.flash('success', `Skipped; next ${chore.dueText}`)
+    const done = countsFromLastDone(chore.schedule) ? 'Not needed yet' : 'Skipped'
+    session.flash('success', `${done}; next ${chore.dueText}`)
     return response.redirect().back()
   }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** What needs doing: overdue, due today, and the next 7 days */
+/** What needs doing: overdue, due today, needing attention, and the next 7 days */
 import { computed } from 'vue'
 import { Link } from '@adonisjs/inertia/vue'
 import { Plus } from '@lucide/vue'
@@ -18,7 +18,11 @@ defineOptions({ layout: AppLayout })
 const props = defineProps<{ board: TodayBoard; people: PersonOption[] }>()
 
 const nothing = computed(
-  () => !props.board.overdue.length && !props.board.dueToday.length && !props.board.upcoming.length
+  () =>
+    !props.board.overdue.length &&
+    !props.board.dueToday.length &&
+    !props.board.soon.length &&
+    !props.board.upcoming.length
 )
 </script>
 
@@ -44,6 +48,12 @@ const nothing = computed(
         <List>
           <EmptyState v-if="!board.dueToday.length">Nothing else due today.</EmptyState>
           <ChoreRow v-for="c in board.dueToday" :key="c.id" :chore="c" :people="people" />
+        </List>
+      </Section>
+
+      <Section v-if="board.soon.length" title="Needs attention">
+        <List>
+          <ChoreRow v-for="c in board.soon" :key="c.id" :chore="c" :people="people" />
         </List>
       </Section>
 

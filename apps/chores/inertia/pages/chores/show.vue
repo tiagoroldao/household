@@ -6,10 +6,13 @@ import { Form, Link } from '@adonisjs/inertia/vue'
 import { Archive, ArchiveRestore, Check, Pencil, SkipForward, Trash } from '@lucide/vue'
 import type { ChoreDetailView, PersonOption } from '@shared/views'
 import { formatDay } from '@shared/days'
+import { describeNotice, skipLabel } from '@shared/schedules'
 import { urlFor } from '~/client'
 import AppLayout from '~/layouts/app.vue'
 import Page from '~/components/page.vue'
 import DueBadge from '~/components/due_badge.vue'
+import DueWindow from '~/components/due_window.vue'
+import Badge from '@household/ui/components/badge.vue'
 import Button from '@household/ui/components/button.vue'
 import Card from '@household/ui/components/card.vue'
 import EmptyState from '@household/ui/components/empty_state.vue'
@@ -68,6 +71,35 @@ function destroy() {
         </span>
         <span v-else>never</span>
       </div>
+      <DueWindow v-if="chore.window && !chore.archived" :chore="chore" />
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-muted-foreground">Needs attention</span>
+        <span>{{ describeNotice(chore.noticeDays) }}</span>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-muted-foreground">Category</span>
+        <Link
+          v-if="chore.category"
+          :href="urlFor('chores.index', {}, { qs: { category: String(chore.category.id) } })"
+          class="hover:underline"
+        >
+          {{ chore.category.name }}
+        </Link>
+        <span v-else>none</span>
+      </div>
+      <div v-if="chore.tags.length" class="flex items-start justify-between gap-2">
+        <span class="text-muted-foreground">Tags</span>
+        <span class="flex flex-wrap justify-end gap-1">
+          <Link
+            v-for="t in chore.tags"
+            :key="t"
+            :href="urlFor('chores.index', {}, { qs: { tag: t } })"
+            :aria-label="`Chores tagged ${t}`"
+          >
+            <Badge variant="outline" class="hover:bg-muted">#{{ t }}</Badge>
+          </Link>
+        </span>
+      </div>
       <p v-if="chore.notes" class="border-t pt-2 whitespace-pre-line">{{ chore.notes }}</p>
     </Card>
 
@@ -116,7 +148,10 @@ function destroy() {
                 router.post(urlFor('chores.skip', { id: chore.id }), {}, { preserveScroll: true })
               "
             >
-              <SkipForward /> Skip this time
+              <SkipForward />
+              {{
+                skipLabel(chore.schedule) === 'Skip' ? 'Skip this time' : skipLabel(chore.schedule)
+              }}
             </Button>
           </div>
         </Form>

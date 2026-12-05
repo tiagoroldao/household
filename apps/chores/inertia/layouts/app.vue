@@ -2,9 +2,9 @@
 /**
  * The app shell: the page in a narrow column, a top bar with the app's
  * name, a link back to the hub and signing out, and a tab bar at the
- * bottom (Today, Chores, New), within reach of a thumb.
+ * bottom (Today, Chores, Categories, New), within reach of a thumb.
  */
-import { CalendarCheck, ClipboardCheck, ListTodo, LogOut, Plus } from '@lucide/vue'
+import { CalendarCheck, ClipboardCheck, Folders, ListTodo, LogOut, Plus } from '@lucide/vue'
 import { usePage } from '@inertiajs/vue3'
 import FlashToasts from '~/components/flash_toasts.vue'
 import NavLink from '~/components/nav_link.vue'
@@ -49,6 +49,7 @@ const tabClass =
     <div class="mx-auto flex max-w-xl">
       <NavLink route="chores.today" exact :class="tabClass"><CalendarCheck /> Today</NavLink>
       <NavLink route="chores.index" exact :class="tabClass"><ListTodo /> Chores</NavLink>
+      <NavLink route="categories.index" exact :class="tabClass"><Folders /> Categories</NavLink>
       <NavLink route="chores.create" exact :class="tabClass"><Plus /> New</NavLink>
     </div>
   </nav>

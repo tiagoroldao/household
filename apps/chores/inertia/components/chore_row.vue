@@ -1,16 +1,22 @@
 <script setup lang="ts">
 /**
- * A chore in a list: its title, who it's for, its schedule and when it's
- * due. Given `people`, a check button asks "who did it?": one tap on a
- * name records the completion, today; Skip moves it to the next occurrence.
+ * A chore in a list: its title, who it's for, its schedule, category and
+ * tags, and when it's due (with how much of its period has passed when
+ * counted from when it was last done). A tag links to the chores with
+ * that tag. Given `people`, a check button asks "who did it?": one tap on
+ * a name records the completion, today; Skip (or "Not needed yet") moves
+ * it on.
  */
 import { computed, ref } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import { Link } from '@adonisjs/inertia/vue'
 import { Check, SkipForward, X } from '@lucide/vue'
 import type { ChoreView, PersonOption } from '@shared/views'
+import { skipLabel } from '@shared/schedules'
 import { urlFor } from '~/client'
 import DueBadge from '~/components/due_badge.vue'
+import DueWindow from '~/components/due_window.vue'
+import Badge from '@household/ui/components/badge.vue'
 import Button from '@household/ui/components/button.vue'
 import ListRow from '@household/ui/components/list_row.vue'
 
@@ -48,12 +54,26 @@ function skip() {
 <template>
   <div>
     <ListRow>
-      <Link :href="urlFor('chores.show', { id: chore.id })" class="grid min-w-0 flex-1 gap-0.5">
-        <span class="truncate font-medium">{{ chore.title }}</span>
-        <span class="truncate text-sm text-muted-foreground">
-          {{ chore.assignee?.name ?? 'Anyone' }} · {{ chore.scheduleText }}
-        </span>
-      </Link>
+      <div class="grid min-w-0 flex-1 gap-1">
+        <Link :href="urlFor('chores.show', { id: chore.id })" class="grid min-w-0 gap-0.5">
+          <span class="truncate font-medium">{{ chore.title }}</span>
+          <span class="truncate text-sm text-muted-foreground">
+            {{ chore.assignee?.name ?? 'Anyone' }} · {{ chore.scheduleText
+            }}<template v-if="chore.category"> · {{ chore.category.name }}</template>
+          </span>
+        </Link>
+        <DueWindow v-if="chore.window && !chore.archived" :chore="chore" />
+        <div v-if="chore.tags.length" class="flex flex-wrap gap-1">
+          <Link
+            v-for="t in chore.tags"
+            :key="t"
+            :href="urlFor('chores.index', {}, { qs: { tag: t } })"
+            :aria-label="`Chores tagged ${t}`"
+          >
+            <Badge variant="outline" class="hover:bg-muted">#{{ t }}</Badge>
+          </Link>
+        </div>
+      </div>
       <DueBadge :chore="chore" />
       <Button
         v-if="people && chore.status !== 'done' && !chore.archived"
@@ -87,7 +107,7 @@ function skip() {
           :disabled="busy"
           @click="skip"
         >
-          <SkipForward /> Skip
+          <SkipForward /> {{ skipLabel(chore.schedule) }}
         </Button>
       </div>
     </div>

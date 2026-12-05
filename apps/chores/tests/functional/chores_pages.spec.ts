@@ -28,7 +28,7 @@ test.group('Chores pages', (group) => {
 
   test('Today shows overdue, due today and the next 7 days', async ({ client, assert }) => {
     const day = today()
-    const every = { kind: 'interval', days: 14 } as const
+    const every = { kind: 'every', count: 14, unit: 'days', fromLastDone: true } as const
     await makeChore({ title: 'Overdue', schedule: every, nextDue: addDays(day, -3) })
     await makeChore({ title: 'Today', schedule: every, nextDue: day })
     await makeChore({ title: 'Soon', schedule: every, nextDue: addDays(day, 7) })
@@ -49,7 +49,10 @@ test.group('Chores pages', (group) => {
 
   test('completes a chore for the person chosen', async ({ client, assert }) => {
     const day = today()
-    const chore = await makeChore({ schedule: { kind: 'interval', days: 3 }, nextDue: day })
+    const chore = await makeChore({
+      schedule: { kind: 'every', count: 3, unit: 'days', fromLastDone: true },
+      nextDue: day,
+    })
     const response = await client
       .post(`/chores/${chore.id}/complete`)
       .withSession(memberSession({ personId: 'person-1' }))
@@ -67,7 +70,10 @@ test.group('Chores pages', (group) => {
   })
 
   test('refuses an unknown person, with a message', async ({ client, assert }) => {
-    const chore = await makeChore({ schedule: { kind: 'interval', days: 3 }, nextDue: today() })
+    const chore = await makeChore({
+      schedule: { kind: 'every', count: 3, unit: 'days', fromLastDone: true },
+      nextDue: today(),
+    })
     const response = await client
       .post(`/chores/${chore.id}/complete`)
       .withSession(memberSession())
@@ -85,7 +91,10 @@ test.group('Chores pages', (group) => {
 
   test('skips a chore', async ({ client, assert }) => {
     const day = today()
-    const chore = await makeChore({ schedule: { kind: 'interval', days: 2 }, nextDue: day })
+    const chore = await makeChore({
+      schedule: { kind: 'every', count: 2, unit: 'days', fromLastDone: true },
+      nextDue: day,
+    })
     await client
       .post(`/chores/${chore.id}/skip`)
       .withSession(memberSession())
@@ -133,7 +142,10 @@ test.group('Chores pages', (group) => {
 
   test('edits a chore: a moved due day sticks', async ({ client, assert }) => {
     const day = today()
-    const chore = await makeChore({ schedule: { kind: 'interval', days: 3 }, nextDue: day })
+    const chore = await makeChore({
+      schedule: { kind: 'every', count: 3, unit: 'days', fromLastDone: true },
+      nextDue: day,
+    })
     await client
       .put(`/chores/${chore.id}`)
       .withSession(memberSession())
@@ -153,7 +165,10 @@ test.group('Chores pages', (group) => {
 
   test('shows a chore with its history, and archives it', async ({ client, assert }) => {
     const day = today()
-    const chore = await makeChore({ schedule: { kind: 'interval', days: 3 }, nextDue: day })
+    const chore = await makeChore({
+      schedule: { kind: 'every', count: 3, unit: 'days', fromLastDone: true },
+      nextDue: day,
+    })
     await Completion.create({ choreId: chore.id, personId: 'person-2', day, note: 'Quick' })
 
     const shown = await client.get(`/chores/${chore.id}`).withSession(memberSession()).withInertia()

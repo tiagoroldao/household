@@ -24,7 +24,7 @@ export const household = defineHouseholdApp({
     instructions: INSTRUCTIONS,
     guidelines: GUIDELINES,
     guidelinesSummary:
-      'who did it, which chore, turning schedule wording into a rule, and never inventing people.',
+      'who did it, which chore, turning schedule wording into a rule (regular or counted from when last done), notice days, asking before creating categories, and never inventing people.',
     register: registerTools,
   },
 })

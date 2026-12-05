@@ -14,11 +14,14 @@ export const GUIDELINES = `# Chores guidelines
 3. **When**, if "done" might mean an earlier day ("did it on Saturday"): pass that day, never a future one.
 4. **The schedule**, when the wording doesn't map to one rule. Turn it into exactly one of:
    - once on a day ("on Friday", "by the 20th") → \`{ kind: "once", day }\`;
-   - every N days, counted from when last done ("every 3 days", "every other day" = 2, "weekly-ish" = 7) → \`{ kind: "interval", days }\`;
+   - every N days, weeks or months, **counted from when it was last done**: maintenance-style tasks done "every so often", where what matters is the time since last time ("descale the kettle every 2 months", "change the filter every 3 weeks or so", "water the plants every 3 days") → \`{ kind: "every", count, unit, fromLastDone: true }\`. If the user says when it was last done, pass lastDone on create_chore;
+   - every N days, weeks or months **on a regular rhythm** on the calendar, which doesn't drift when done late ("every other Monday" = 2 weeks with nextDue on a Monday, "every 10 days") → \`{ kind: "every", count, unit, fromLastDone: false }\`; its first due day (nextDue) sets the rhythm;
    - on weekdays ("Mondays and Thursdays", "every weekend" = sat, sun) → \`{ kind: "weekly", weekdays }\`;
    - a day of the month ("on the 1st", "end of the month" = 31) → \`{ kind: "monthly", dayOfMonth }\`.
-   "Twice a week" without days, or "every two weeks on Monday", fit none exactly: ask, or propose the closest and say so.
-5. Before deleting a chore: ask, and suggest archiving instead (deleting loses its history).
+   Prefer counted-from-last-done for "every so often" tasks, a regular rhythm or weekdays for calendar tasks (bins day, paying rent). "Twice a week" without days fits none exactly: ask, or propose the closest and say so.
+5. **Needs attention**: by default a chore needs attention on its due day (noticeDays 0). When the user wants a heads-up ("remind me a few days before"), set noticeDays.
+6. **Categories**: put a chore in an existing category (list_categories) when one clearly fits; otherwise leave it out. Never create, rename or delete a category without asking the user: the list is theirs. An unknown name is refused with the existing ones.
+7. Before deleting a chore: ask, and suggest archiving instead (deleting loses its history).
 
 ## People
 - Never invent people or ids: use the ids from list_people (children are people and get chores). An unknown id is refused.
@@ -27,8 +30,10 @@ export const GUIDELINES = `# Chores guidelines
 ## Chores
 - One chore per recurring task, never one per occurrence: "bins every Monday" is one weekly chore. Check list_chores before creating, to avoid duplicates.
 - Titles short, in the user's words ("Take out the bins"). Notes are what the user wrote: don't overwrite them silently; add to them, or ask.
-- Completing moves the next due day: every N days counts from the day it was done; weekly and monthly chores move to the next occurrence after the due day (done early, it counts for that due day). A one-off becomes done.
-- Skipping ("not this week", "skip today") moves to the next occurrence without recording anything done. A one-off can't be skipped: move its day (update_chore nextDue) or archive it.
+- Completing moves the next due day: counted from when last done, one period after the day it was done; on a regular rhythm, weekdays or a day of the month, to the next occurrence after the due day (done early, it counts for that due day). A one-off becomes done.
+- Skipping ("not this week", "skip today") moves to the next occurrence without recording anything done. On a chore counted from when it was last done, skipping means "checked, not needed yet" ("looked at the filter, it's fine"): its period restarts from today. A one-off can't be skipped: move its day (update_chore nextDue) or archive it.
+- Status "soon" means the chore needs attention: it is due within its noticeDays. Mention those with the overdue and due-today ones when asked what needs doing.
+- Tags are free words for finding chores across categories ("outside", "weekly-shop"); reuse the tags already in use (list_chores returns them) rather than near-duplicates. Tags given replace the chore's tags: pass the ones to keep too.
 - To move just this occurrence ("do it Saturday instead"), update_chore with nextDue; to change the rule, pass a schedule.
 - A chore nobody does any more: archive it.
 - Link a chore with its uri (hh://chores/chore/<id>), not a copy of it.

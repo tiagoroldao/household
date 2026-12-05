@@ -16,4 +16,10 @@ export interface ApiDefinition {
     archive: typeof routes['chores.archive']
     destroy: typeof routes['chores.destroy']
   }
+  categories: {
+    index: typeof routes['categories.index']
+    store: typeof routes['categories.store']
+    update: typeof routes['categories.update']
+    destroy: typeof routes['categories.destroy']
+  }
 }

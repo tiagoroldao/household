@@ -44,7 +44,13 @@ test.group('Household standard', (group) => {
     const token = await accessToken({ scopes: ['chores:read'] })
     const response = await mcpRequest(client, token, 'tools/list')
     const names = response.body().result.tools.map((t: { name: string }) => t.name)
-    assert.includeMembers(names, ['get_guidelines', 'list_chores', 'get_chore', 'chore_history'])
+    assert.includeMembers(names, [
+      'get_guidelines',
+      'list_chores',
+      'get_chore',
+      'chore_history',
+      'list_categories',
+    ])
     for (const write of [
       'create_chore',
       'update_chore',
@@ -52,12 +58,15 @@ test.group('Household standard', (group) => {
       'skip_chore',
       'archive_chore',
       'delete_chore',
+      'create_category',
+      'rename_category',
+      'delete_category',
     ]) {
       assert.notInclude(names, write)
     }
     const refused = await callTool(client, token, 'create_chore', {
       title: 'Nope',
-      schedule: { kind: 'interval', days: 2 },
+      schedule: { kind: 'every', count: 2, unit: 'days', fromLastDone: true },
     })
     assert.isTrue(refused.isError)
   })
@@ -66,7 +75,7 @@ test.group('Household standard', (group) => {
     const token = personalToken()
     const added = await callTool(client, token, 'create_chore', {
       title: 'Water the plants',
-      schedule: { kind: 'interval', days: 3 },
+      schedule: { kind: 'every', count: 3, unit: 'days', fromLastDone: true },
     })
     assert.equal(added.data.uri, `hh://chores/chore/${added.data.id}`)
 

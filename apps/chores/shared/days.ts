@@ -45,6 +45,20 @@ export function dayOfMonth(year: number, month: number, day: number) {
   return `${year}-${String(month).padStart(2, '0')}-${String(clamped).padStart(2, '0')}`
 }
 
+/** The same day of the month `months` later (or earlier), the month's last day when it is shorter */
+export function addMonths(day: string, months: number) {
+  const [year, month, date] = day.split('-').map(Number)
+  const index = year * 12 + (month - 1) + months
+  return dayOfMonth(Math.floor(index / 12), (index % 12) + 1, date)
+}
+
+/** Whole months from `from` to `to`, by calendar month (days ignored) */
+export function monthsBetween(from: string, to: string) {
+  const [y1, m1] = from.split('-').map(Number)
+  const [y2, m2] = to.split('-').map(Number)
+  return (y2 - y1) * 12 + (m2 - m1)
+}
+
 export function laterDay(a: string, b: string) {
   return a > b ? a : b
 }

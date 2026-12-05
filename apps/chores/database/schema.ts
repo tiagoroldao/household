@@ -8,15 +8,39 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 import type { Schedule } from '#shared/schedules'
 
+export class CategorySchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'name', 'updatedAt'] as const
+  $columns = CategorySchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ChoreTagSchema extends BaseModel {
+  static $columns = ['choreId', 'tag'] as const
+  $columns = ChoreTagSchema.$columns
+  @column({ isPrimary: true })
+  declare choreId: number
+  @column()
+  declare tag: string
+}
+
 export class ChoreSchema extends BaseModel {
   static $columns = [
     'archivedAt',
     'assignee',
+    'categoryId',
     'createdAt',
     'createdBy',
     'id',
     'nextDue',
     'notes',
+    'noticeDays',
     'schedule',
     'title',
     'updatedAt',
@@ -26,6 +50,8 @@ export class ChoreSchema extends BaseModel {
   declare archivedAt: DateTime | null
   @column()
   declare assignee: string | null
+  @column()
+  declare categoryId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
@@ -36,6 +62,8 @@ export class ChoreSchema extends BaseModel {
   declare nextDue: string | null
   @column()
   declare notes: string | null
+  @column()
+  declare noticeDays: number
   @column()
   declare schedule: Schedule
   @column()

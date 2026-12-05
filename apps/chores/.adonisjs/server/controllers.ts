@@ -4,5 +4,6 @@
  */
 
 export const controllers = {
+  Categories: () => import('#controllers/categories_controller'),
   Chores: () => import('#controllers/chores_controller'),
 }

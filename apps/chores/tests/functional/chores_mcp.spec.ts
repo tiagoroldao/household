@@ -58,13 +58,16 @@ test.group('Chores over MCP', (group) => {
     const created = await callTool(client, token, 'create_chore', {
       title: 'Feed the cat',
       assignee: 'person-99',
-      schedule: { kind: 'interval', days: 1 },
+      schedule: { kind: 'every', count: 1, unit: 'days', fromLastDone: true },
     })
     assert.isTrue(created.isError)
     assert.include(created.text, 'Unknown person id "person-99"')
     assert.lengthOf(await Chore.all(), 0)
 
-    const chore = await makeChore({ schedule: { kind: 'interval', days: 3 }, nextDue: today() })
+    const chore = await makeChore({
+      schedule: { kind: 'every', count: 3, unit: 'days', fromLastDone: true },
+      nextDue: today(),
+    })
     const completed = await callTool(client, token, 'complete_chore', {
       id: chore.id,
       personId: 'person-99',
@@ -79,7 +82,7 @@ test.group('Chores over MCP', (group) => {
     const token = await accessToken()
     const day = today()
     const chore = await makeChore({
-      schedule: { kind: 'interval', days: 3 },
+      schedule: { kind: 'every', count: 3, unit: 'days', fromLastDone: true },
       nextDue: addDays(day, -2),
     })
 
@@ -106,7 +109,10 @@ test.group('Chores over MCP', (group) => {
 
   test('who did it defaults to the member, and the day to today', async ({ client, assert }) => {
     const token = await accessToken({ person: 'person-1' })
-    const chore = await makeChore({ schedule: { kind: 'interval', days: 2 }, nextDue: today() })
+    const chore = await makeChore({
+      schedule: { kind: 'every', count: 2, unit: 'days', fromLastDone: true },
+      nextDue: today(),
+    })
     const done = await callTool(client, token, 'complete_chore', { id: chore.id })
     assert.containSubset(done.data.completion, {
       by: { id: 'person-1' },
@@ -121,7 +127,10 @@ test.group('Chores over MCP', (group) => {
   }) => {
     const token = await accessToken()
     const day = today()
-    const chore = await makeChore({ schedule: { kind: 'interval', days: 7 }, nextDue: day })
+    const chore = await makeChore({
+      schedule: { kind: 'every', count: 7, unit: 'days', fromLastDone: true },
+      nextDue: day,
+    })
     await callTool(client, token, 'complete_chore', { id: chore.id, personId: 'person-1' })
     const older = await callTool(client, token, 'complete_chore', {
       id: chore.id,
@@ -155,19 +164,20 @@ test.group('Chores over MCP', (group) => {
     assert.include(again.text, 'already done')
 
     const listed = await callTool(client, token, 'list_chores', { due: 'within' })
-    assert.deepEqual(listed.data, [])
+    assert.deepEqual(listed.data.chores, [])
   })
 
   test('skipping moves the due day without a completion', async ({ client, assert }) => {
     const token = await accessToken()
     const day = today()
     const chore = await makeChore({
-      schedule: { kind: 'interval', days: 4 },
+      schedule: { kind: 'every', count: 4, unit: 'days', fromLastDone: true },
       nextDue: addDays(day, 1),
     })
     const skipped = await callTool(client, token, 'skip_chore', { id: chore.id })
     assert.equal(skipped.data.skipped, addDays(day, 1))
-    assert.equal(skipped.data.chore.nextDue, addDays(day, 5))
+    // Counted from when it was last done: "not needed yet" restarts the period from today
+    assert.equal(skipped.data.chore.nextDue, addDays(day, 4))
     assert.lengthOf(await Completion.all(), 0)
 
     const once = await makeChore({ schedule: { kind: 'once', day }, nextDue: day })
@@ -180,7 +190,7 @@ test.group('Chores over MCP', (group) => {
   test('lists chores by due day and assignee', async ({ client, assert }) => {
     const token = await accessToken()
     const day = today()
-    const every = { kind: 'interval', days: 7 } as const
+    const every = { kind: 'every', count: 7, unit: 'days', fromLastDone: true } as const
     await makeChore({ title: 'Overdue', schedule: every, nextDue: addDays(day, -1) })
     await makeChore({ title: 'Today', schedule: every, nextDue: day, assignee: 'person-2' })
     await makeChore({ title: 'Soon', schedule: every, nextDue: addDays(day, 5) })
@@ -191,7 +201,7 @@ test.group('Chores over MCP', (group) => {
 
     const titles = async (args: object) => {
       const listed = await callTool(client, token, 'list_chores', args)
-      return listed.data.map((c: { title: string }) => c.title)
+      return listed.data.chores.map((c: { title: string }) => c.title)
     }
     assert.deepEqual(await titles({ due: 'overdue' }), ['Overdue'])
     assert.deepEqual(await titles({ due: 'today' }), ['Today'])
@@ -210,7 +220,10 @@ test.group('Chores over MCP', (group) => {
   test('counts completions by person over a period', async ({ client, assert }) => {
     const token = await accessToken()
     const day = today()
-    const chore = await makeChore({ schedule: { kind: 'interval', days: 1 }, nextDue: day })
+    const chore = await makeChore({
+      schedule: { kind: 'every', count: 1, unit: 'days', fromLastDone: true },
+      nextDue: day,
+    })
     for (const [personId, ago] of [
       ['person-2', 0],
       ['person-2', 1],
@@ -236,12 +249,15 @@ test.group('Chores over MCP', (group) => {
   test('updates, archives and deletes', async ({ client, assert }) => {
     const token = await accessToken()
     const day = today()
-    const chore = await makeChore({ schedule: { kind: 'interval', days: 7 }, nextDue: day })
+    const chore = await makeChore({
+      schedule: { kind: 'every', count: 7, unit: 'days', fromLastDone: true },
+      nextDue: day,
+    })
     await Completion.create({ choreId: chore.id, personId: 'person-1', day: addDays(day, -1) })
 
     const updated = await callTool(client, token, 'update_chore', {
       id: chore.id,
-      schedule: { kind: 'interval', days: 2 },
+      schedule: { kind: 'every', count: 2, unit: 'days', fromLastDone: true },
       assignee: 'person-2',
     })
     // Every N days counts from the last completion

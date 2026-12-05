@@ -16,6 +16,10 @@ export type ScannedRoutes = {
     'chores.skip': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'chores.archive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'chores.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'categories.index': { paramsTuple?: []; params?: {} }
+    'categories.store': { paramsTuple?: []; params?: {} }
+    'categories.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'categories.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
     'health': { paramsTuple?: []; params?: {} }
@@ -24,6 +28,7 @@ export type ScannedRoutes = {
     'chores.create': { paramsTuple?: []; params?: {} }
     'chores.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'chores.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'categories.index': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'health': { paramsTuple?: []; params?: {} }
@@ -32,6 +37,7 @@ export type ScannedRoutes = {
     'chores.create': { paramsTuple?: []; params?: {} }
     'chores.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'chores.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'categories.index': { paramsTuple?: []; params?: {} }
   }
   OPTIONS: {
   }
@@ -40,14 +46,17 @@ export type ScannedRoutes = {
     'chores.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'chores.skip': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'chores.archive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'categories.store': { paramsTuple?: []; params?: {} }
   }
   PUT: {
     'chores.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'categories.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   PATCH: {
   }
   DELETE: {
     'chores.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'categories.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

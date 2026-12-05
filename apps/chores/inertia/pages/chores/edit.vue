@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form } from '@adonisjs/inertia/vue'
-import type { ChoreView, PersonOption } from '@shared/views'
+import type { CategoryView, ChoreView, PersonOption } from '@shared/views'
 import { urlFor } from '~/client'
 import AppLayout from '~/layouts/app.vue'
 import Page from '~/components/page.vue'
@@ -9,7 +9,13 @@ import Button from '@household/ui/components/button.vue'
 
 defineOptions({ layout: AppLayout })
 
-defineProps<{ chore: ChoreView; people: PersonOption[]; today: string }>()
+defineProps<{
+  chore: ChoreView
+  people: PersonOption[]
+  categories: CategoryView[]
+  tags: string[]
+  today: string
+}>()
 </script>
 
 <template>
@@ -24,7 +30,14 @@ defineProps<{ chore: ChoreView; people: PersonOption[]; today: string }>()
       :params="{ id: chore.id }"
       class="grid gap-6"
     >
-      <ChoreFields :chore="chore" :people="people" :today="today" :errors="errors" />
+      <ChoreFields
+        :chore="chore"
+        :people="people"
+        :categories="categories"
+        :tags="tags"
+        :today="today"
+        :errors="errors"
+      />
       <Button type="submit" class="w-fit" :disabled="processing">Save</Button>
     </Form>
   </Page>
