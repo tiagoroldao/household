@@ -28,5 +28,6 @@ export const productSearchValidator = vine.create({
 export const kindValidator = vine.create({
   name: vine.string().trim().minLength(1).maxLength(120),
   basis: vine.enum(PRICE_BASES),
+  brandMatters: vine.boolean().nullable().optional(),
   notes: optionalText(2000),
 })

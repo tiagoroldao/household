@@ -8,6 +8,7 @@ Judgement calls for every change. Mechanical rules are enforced by lint, typeche
 - **Thin edges.** Controllers and MCP tools validate input and call a service; they hold no business rules. The web app and the LLM must get the same behaviour from the same service.
 - **Plain shapes out.** Services return the types of `shared/views.ts` (JSON values, ISO dates), never models, so pages and MCP results stay stable when the schema changes.
 - **Transactions on SQLite.** Inside `db.transaction`, every query uses the transaction client (`{ client: trx }`). SQLite has one connection: a query outside the transaction waits forever.
+- **Migrations never rebuild a referenced table.** To add, drop or alter a column, SQLite (through knex) often drops and recreates the table; with foreign keys on, that runs every `ON DELETE` of the tables pointing at it (trips lose their store, products their kind). Use plain `ALTER TABLE … ADD COLUMN` / `DROP COLUMN`, or switch foreign keys off outside a transaction (`static disableTransactions = true`). Run `up` and `down` on a copy of a real database (`sqlite3 db ".backup copy"`) and check the references survive.
 - **Comments say why**, and stay true when the code changes.
 
 ## UI

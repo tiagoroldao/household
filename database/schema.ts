@@ -48,10 +48,12 @@ export class ChainSchema extends BaseModel {
 }
 
 export class KindSchema extends BaseModel {
-  static $columns = ['basis', 'createdAt', 'id', 'name', 'notes', 'updatedAt'] as const
+  static $columns = ['basis', 'brandMatters', 'createdAt', 'id', 'name', 'notes', 'updatedAt'] as const
   $columns = KindSchema.$columns
   @column()
   declare basis: string
+  @column()
+  declare brandMatters: boolean | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column({ isPrimary: true })

@@ -5,6 +5,13 @@ import { createKind, listKinds, updateKind } from '#services/kinds'
 import { handler } from '#mcp/tool'
 import { id } from '#mcp/schemas'
 
+const brandMatters = z
+  .boolean()
+  .nullable()
+  .describe(
+    "true: the brand is part of what it is (a soda): find out the brand, ask if the receipt doesn't show it. false: any brand will do (Grana Padano): never ask about the brand. null: not decided yet: ask the user once, then set it."
+  )
+
 export function registerKindTools(server: McpServer) {
   server.registerTool(
     'list_kinds',
@@ -24,6 +31,7 @@ export function registerKindTools(server: McpServer) {
       inputSchema: {
         name: z.string().min(1),
         basis: z.enum(PRICE_BASES).describe('What prices compare per: kg, l or pcs'),
+        brandMatters: brandMatters.optional(),
         notes: z.string().optional(),
       },
     },
@@ -34,11 +42,12 @@ export function registerKindTools(server: McpServer) {
     'update_kind',
     {
       description:
-        "Rename a kind, change its basis, or replace its notes. A product's kind is set with update_product.",
+        "Rename a kind, change its basis or whether its brand matters, or replace its notes. A product's kind is set with update_product.",
       inputSchema: {
         kindId: id(),
         name: z.string().min(1).optional(),
         basis: z.enum(PRICE_BASES).optional(),
+        brandMatters: brandMatters.optional(),
         notes: z.string().nullish(),
       },
     },

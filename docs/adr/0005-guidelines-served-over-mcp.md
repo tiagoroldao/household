@@ -8,6 +8,7 @@ The rules for consistent data live in Basket and are served to every client:
 
 - **`app/mcp/guidelines.ts`**: products and variants, receipt lines (repeated lines, weights, bags, totals), stores and chains, receipt names, when to ask the user. Served by the `get_guidelines` tool (every client supports tools), the `basket://guidelines` resource, and inside the `process_receipts` prompt.
 - **The handshake instructions** (`app/mcp/instructions.ts`) stay short: the workflow, the rules that matter most, and "call get_guidelines before your first change".
+- **What to clarify, in order**: money (unreadable prices, totals), identity when it decides the kind (variants, a brand that matters), comparability (weights, sizes, counts); never the brand when it doesn't matter, categories or wording. Asked once, in one message, each with a best guess to confirm. The ranked list is in the handshake instructions too, since not every model calls get_guidelines.
 - **What sessions learn is stored, not remembered**: notes on receipt names (what a line means) and on chains (how a chain's receipts print things), returned where the next reader looks (`match_receipt_lines`, `find_store`, `get_receipt_image`).
 
 ## Consequences

@@ -16,7 +16,7 @@ _Avoid_: item (that is a Shopping list's), line item.
 **Product** (`products`): a catalogue entry: a generic, readable name ("Whole milk"), a brand, a category and a package size, so prices compare per kg, per litre or per piece. Variants that compare differently (nappy sizes, flavours) are separate products.
 _Avoid_: article, SKU.
 
-**Kind** (`kinds`): what the household shops for ("Basmati rice", "Whole milk"), whatever the brand: the products it would swap for one another. Prices compare across stores by kind, per its **basis** (kg, l or piece): the **usual** product at each store (the latest bought there) and the **cheapest** there in the last 6 months. One level; not a category.
+**Kind** (`kinds`): what the household shops for ("Basmati rice", "Whole milk"), whatever the brand: the products it would swap for one another. Prices compare across stores by kind, per its **basis** (kg, l or piece): the **usual** product at each store (the latest bought there) and the **cheapest** there in the last 6 months. Whether its **brand matters** (a soda: yes; Grana Padano: no) decides whether a brand the receipt doesn't print is worth asking about. One level; not a category.
 _Avoid_: type, group, generic product.
 
 **Store** (`stores`): a shop, with its branch in the name ("Esselunga Viale Piave"), its chain and its aliases (the names receipts print).

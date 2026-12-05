@@ -32,7 +32,17 @@ const k = props.prices.kind
 const months = Math.round(props.prices.windowDays / 30.5)
 
 const editing = ref(false)
-const form = useForm({ name: k.name, basis: k.basis, notes: k.notes })
+const form = useForm({ name: k.name, basis: k.basis, brandMatters: k.brandMatters, notes: k.notes })
+const brandRule =
+  k.brandMatters === null
+    ? 'brand: not decided'
+    : k.brandMatters
+      ? 'the brand matters'
+      : 'any brand'
+const brandOptions = [
+  { value: true, label: 'Yes: the brand is part of what it is' },
+  { value: false, label: 'No: any brand will do' },
+]
 function save() {
   form.patch(urlFor('kinds.update', { id: k.id }), { onSuccess: () => (editing.value = false) })
 }
@@ -41,7 +51,8 @@ function save() {
 <template>
   <Page :title="k.name" :back="urlFor('kinds.index')" back-label="Kinds">
     <template #subtitle
-      >Compared per {{ k.basis }}<span v-if="k.notes"> · {{ k.notes }}</span></template
+      >Compared per {{ k.basis }} · {{ brandRule
+      }}<span v-if="k.notes"> · {{ k.notes }}</span></template
     >
 
     <Section title="By store" class="mt-0">
@@ -114,6 +125,18 @@ function save() {
               id="basis"
               v-model="form.basis"
               :options="PRICE_BASES.map((b) => ({ value: b, label: b }))"
+            />
+          </Field>
+          <Field
+            label="Does the brand matter?"
+            for="brandMatters"
+            hint="Decides whether your assistant asks which brand a receipt line is"
+          >
+            <Select
+              id="brandMatters"
+              v-model="form.brandMatters"
+              placeholder="Not decided"
+              :options="brandOptions"
             />
           </Field>
           <Field label="Notes" for="notes"

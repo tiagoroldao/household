@@ -85,6 +85,11 @@ export type KindView = {
   id: number
   name: string
   basis: PriceBasis
+  /**
+   * The brand is part of what it is (a soda: true) or not (Grana Padano:
+   * false); null until the household has said
+   */
+  brandMatters: boolean | null
   notes: string | null
   productCount: number
   /** Set when the list was searched: how well the kind matched */
@@ -136,6 +141,8 @@ export type ReceiptLineMatch = {
     brand: string | null
     size: string | null
     kindName: string | null
+    /** Whether the brand matters for its kind; null when not decided */
+    kindBrandMatters: boolean | null
     score: number
   }[]
 }

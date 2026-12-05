@@ -21,6 +21,15 @@ Many models and sessions write to the same Basket. Follow these rules so the dat
 - Categories: ${CATEGORIES.join(', ')}.
 - Package size: only what the receipt prints or the user confirms. Leave it empty rather than guess.
 
+## Brands
+
+- Receipts abbreviate brands or leave them out. Record a brand only when the receipt text clearly shows it ("SCOTTI", "PAMP" for Pampers) or the user says it; never infer one from the price or the store.
+- How much a brand matters depends on the kind (brandMatters on list_kinds, and kindBrandMatters on match_receipt_lines candidates):
+  - true (a soda, a hazelnut spread the household is loyal to): the brand is part of what it is. Find it out: from the receipt text, the receipt name, or by asking.
+  - false (Grana Padano, carrots): any brand will do. Leave the brand empty if it isn't printed; don't ask.
+  - null (not decided): ask the user once, "Does the brand matter for <kind>?", and set it with update_kind.
+- A chain's unbranded lines are often its own brand: once the user confirms it, say so in the chain notes.
+
 ## Kinds
 
 - A kind is what the household shops for ("Basmati rice", "Whole milk"): the products it would swap for one another. Prices are compared across stores by kind, so every product should have one.
@@ -49,8 +58,21 @@ Many models and sessions write to the same Basket. Follow these rules so the dat
 - When the user explains a line ("XXL is size 7"), record it with set_receipt_name and a note, so no later session has to ask again.
 - A conflict (a text that already means another product at this chain) is never resolved silently: show the user both, ask which is right, then fix the line or override.
 
-## Working with the user
+## What to clarify with the user
 
-- Ask for everything you need in one go, not line by line.
-- Report what you saved: lines, total, new products, anything you were unsure of, and the price report's rises and cheaper stores.
+Questions cost the user time; wrong data costs every later comparison. Ask what changes the data, in this order, and nothing else:
+
+1. Money: prices or quantities you can't read, and lines that don't add up to the printed total.
+2. Identity, when it decides the kind: which variant a line is (size 5 or 7, light or full-fat), whether two texts are the same product, the brand when the kind's brand matters, and whether the brand matters when that isn't decided yet.
+3. Comparability: weights of loose and counter goods, package sizes, counts in multipacks (nappies, kitchen roll).
+4. Not worth asking: the brand when it doesn't matter, categories, how a product is named. Leave unknown fields empty; never guess to avoid a question.
+
+How to ask:
+
+- Once, in one short numbered message, not line by line. If there are many questions, ask the most important first and say what you left open.
+- With your best guess for each ("1. NUTELLA 450 — Nutella, 450 g?"), so the user can answer "yes" or correct only what's wrong.
+- Save what is certain straight away; fill in the answers when they come (update_purchase, update_product). Don't hold a receipt back for a low-priority question.
+- Record every answer where the next session will find it: a line's meaning in a receipt name note, a kind's brandMatters, a chain's habits in its notes. The same question should never be asked twice.
+
+Then report what you saved: lines, total, new products, anything left open, and the price report's rises and cheaper stores.
 `

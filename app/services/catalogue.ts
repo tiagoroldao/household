@@ -16,6 +16,7 @@ import {
   moveReceiptNames,
   scopeOf,
 } from '#services/receipt_names'
+import { listKinds } from '#services/kinds'
 
 /**
  * The catalogue: Stores and Products, fuzzy search, and matching of receipt
@@ -220,6 +221,8 @@ export async function matchReceiptLines(
   storeId?: number | null
 ): Promise<ReceiptLineMatch[]> {
   const products = await listProducts()
+  const allKinds = await listKinds()
+  const kinds = new Map(allKinds.map((k) => [k.id, k]))
   const scope = storeId ? await scopeOf(storeId) : null
   const lookup = await lookupReceiptNames(lines, scope?.scope ?? null)
   const textsByProduct = new Map<number, string[]>()
@@ -236,6 +239,7 @@ export async function matchReceiptLines(
         brand: p.brand,
         size: formatSize(p),
         kindName: p.kindName,
+        kindBrandMatters: p.kindId ? (kinds.get(p.kindId)?.brandMatters ?? null) : null,
         score: round(
           Math.max(
             productScore(line, p),

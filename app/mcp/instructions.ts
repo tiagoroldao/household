@@ -16,4 +16,11 @@ Receipt workflow:
 6. save_parsed_receipt with all lines. The lines must add up to the printed total; report any mismatch.
 7. receiptNameConflicts in the result are never resolved silently: ask the user, then fix the line (update_purchase) or override (set_receipt_name with override: true).
 8. Report the price report's rises and cheaper stores (bestElsewhere may be another product of the same kind: say so). Record what you learnt for the next session: set_receipt_name notes for lines, update_chain notes for the chain's habits.
-If a receipt is unreadable, call mark_receipt with status "error" and explain why.`
+If a receipt is unreadable, call mark_receipt with status "error" and explain why.
+
+What to clarify with the user, most important first (details in get_guidelines):
+1. Money: prices or quantities you can't read, lines that don't add up to the total.
+2. What a line is, when it decides its kind: variants (sizes, flavours), texts that could be different products, and the brand only for kinds whose brandMatters is true (null: ask once whether the brand matters, and set it).
+3. What makes it comparable: weights of loose goods, package sizes and counts.
+4. Never ask about: the brand when brandMatters is false, categories, wording of names. Leave unknowns empty; never guess.
+Ask once, in one short numbered message, each question with your best guess so the user can just confirm. Save what is certain without waiting. Record every answer where the next session will find it (receipt name note, kind's brandMatters, chain notes), so no question is asked twice.`

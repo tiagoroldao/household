@@ -45,7 +45,8 @@ function add() {
         <div class="min-w-0 flex-1">
           <div class="truncate">{{ k.name }}</div>
           <div class="text-sm text-muted-foreground">
-            per {{ k.basis }} · {{ k.productCount }} product{{ k.productCount === 1 ? '' : 's' }}
+            per {{ k.basis }} · {{ k.productCount }} product{{ k.productCount === 1 ? '' : 's'
+            }}<span v-if="k.brandMatters"> · brand matters</span>
           </div>
         </div>
         <ChevronRight class="size-4 text-muted-foreground" />

@@ -70,6 +70,7 @@ test.group('MCP: access', (group) => {
     response.assertStatus(200)
     assert.include(response.body().result.instructions, 'save_parsed_receipt')
     assert.include(response.body().result.instructions, 'get_guidelines')
+    assert.include(response.body().result.instructions, 'What to clarify with the user')
   })
 
   test('only POST is served (stateless, no SSE stream)', async ({ client }) => {
@@ -465,5 +466,35 @@ test.group('MCP: kinds', (group) => {
       ]),
       [['Scotti', true]]
     )
+  })
+})
+
+test.group('MCP: whether a brand matters', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  test('is undecided until set, and reaches match_receipt_lines', async ({ client, assert }) => {
+    const { token } = await memberWithToken()
+    const cola = await callTool(client, token, 'create_kind', { name: 'Cola', basis: 'l' })
+    assert.isNull(cola.data.brandMatters)
+    const grana = await callTool(client, token, 'create_kind', {
+      name: 'Grana Padano',
+      basis: 'kg',
+      brandMatters: false,
+    })
+    assert.isFalse(grana.data.brandMatters)
+
+    const set = await callTool(client, token, 'update_kind', {
+      kindId: cola.data.id,
+      brandMatters: true,
+    })
+    assert.isTrue(set.data.brandMatters)
+
+    await createProduct({ name: 'Cola', brand: 'Coca-Cola', kindId: cola.data.id })
+    await createProduct({ name: 'Grana Padano DOP', kindId: grana.data.id })
+    const match = await callTool(client, token, 'match_receipt_lines', {
+      lines: ['COCA COLA 1.5L', 'GRANA PADANO DOP'],
+    })
+    assert.isTrue(match.data[0].candidates[0].kindBrandMatters)
+    assert.isFalse(match.data[1].candidates[0].kindBrandMatters)
   })
 })

@@ -6,7 +6,7 @@
 import { cn } from '~/lib/utils'
 import { controlClass } from './variants'
 
-type Value = string | number | null
+type Value = string | number | boolean | null
 
 const props = withDefaults(
   defineProps<{

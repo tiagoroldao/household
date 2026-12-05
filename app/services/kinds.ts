@@ -13,6 +13,7 @@ import type { KindView } from '#shared/views'
 export interface KindInput {
   name: string
   basis: PriceBasis
+  brandMatters?: boolean | null
   notes?: string | null
 }
 
@@ -21,6 +22,8 @@ function kindView(k: Kind): KindView {
     id: k.id,
     name: k.name,
     basis: k.basis,
+    // SQLite stores booleans as 0 / 1
+    brandMatters: k.brandMatters === null ? null : Boolean(k.brandMatters),
     notes: k.notes,
     productCount: Number(k.$extras.product_count ?? 0),
   }
@@ -53,16 +56,18 @@ export async function createKind(input: KindInput): Promise<KindView> {
   const kind = await Kind.create({
     name: input.name,
     basis: input.basis,
+    brandMatters: input.brandMatters ?? null,
     notes: input.notes ?? null,
   })
   return getKind(kind.id)
 }
 
-/** Rename a kind, change its basis or replace its notes (null clears them) */
+/** Rename a kind, change its basis or brand rule, or replace its notes (null clears them) */
 export async function updateKind(id: number, input: Partial<KindInput>): Promise<KindView> {
   const kind = await Kind.findOrFail(id)
   if (input.name !== undefined) kind.name = input.name
   if (input.basis !== undefined) kind.basis = input.basis
+  if (input.brandMatters !== undefined) kind.brandMatters = input.brandMatters
   if (input.notes !== undefined) kind.notes = input.notes
   await kind.save()
   return getKind(id)
