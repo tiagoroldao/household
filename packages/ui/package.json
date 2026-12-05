@@ -1,0 +1,21 @@
+{
+  "name": "@household/ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Design tokens and base Vue components shared by household apps (docs/ui.md)",
+  "type": "module",
+  "exports": {
+    "./css/*": "./css/*",
+    "./components/*": "./components/*",
+    "./utils": "./utils.ts",
+    "./variants": "./variants.ts"
+  },
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^3.7.3"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  }
+}

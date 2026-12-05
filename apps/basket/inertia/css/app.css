@@ -1,0 +1,17 @@
+/* Basket: the shared tokens (@household/ui), plus Basket's own. */
+
+@import 'tailwindcss';
+@import '@household/ui/css/tokens.css';
+/* Shared components live outside this app: let Tailwind see their classes */
+@source '../../../../packages/ui';
+
+:root {
+  /* Prices: a rise is bad news, a drop good news */
+  --price-up: var(--destructive);
+  --price-down: var(--success);
+}
+
+@theme inline {
+  --color-price-up: var(--price-up);
+  --color-price-down: var(--price-down);
+}
