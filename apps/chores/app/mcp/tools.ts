@@ -96,7 +96,7 @@ const noticeDays = () =>
     )
 
 const CHORE_RESULT =
-  'Each chore has its uri (hh://…), assignee (null: anyone), category (null: none), tags, schedule and scheduleText, noticeDays, nextDue (YYYY-MM-DD, null when a one-off is done), status (overdue, today, soon = needs attention, upcoming, done), lastDone, and for chores counted from when last done a window (start, elapsed and length in days) and windowText.'
+  'Each chore has its uri (hh://…), assignee (null: anyone), category (null: none), tags, schedule and scheduleText, noticeDays, nextDue (YYYY-MM-DD, null when a one-off is done), status (overdue, today, soon = needs attention, upcoming, done), lastDone ({ day, by }; by is null when the day was given without a completion, e.g. lastDone on create_chore), and for chores counted from when last done a window (start, elapsed and length in days) and windowText.'
 
 const categoryId = () =>
   z.number().int().positive().describe('The category id, from list_categories')

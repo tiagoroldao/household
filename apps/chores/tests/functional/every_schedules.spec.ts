@@ -86,7 +86,9 @@ test.group('Every N: regular or counted from when last done', (group) => {
       elapsed: 9,
       length: 14,
     })
-    assert.equal(created.data.windowText, 'never done · 5 days left')
+    // The day given is kept, though nobody is known to have done it
+    assert.equal(created.data.windowText, 'done 9 days ago · 5 days left')
+    assert.deepEqual(created.data.lastDone, { day: addDays(day, -9), by: null })
 
     const fresh = await callTool(client, token, 'create_chore', {
       title: 'Clean the filter',

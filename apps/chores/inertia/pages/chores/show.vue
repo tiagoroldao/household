@@ -67,7 +67,8 @@ function destroy() {
       <div class="flex items-center justify-between gap-2">
         <span class="text-muted-foreground">Last done</span>
         <span v-if="chore.lastDone">
-          {{ formatDay(chore.lastDone.day) }} by {{ chore.lastDone.by.name }}
+          {{ formatDay(chore.lastDone.day)
+          }}<template v-if="chore.lastDone.by"> by {{ chore.lastDone.by.name }}</template>
         </span>
         <span v-else>never</span>
       </div>

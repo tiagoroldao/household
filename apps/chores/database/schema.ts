@@ -38,6 +38,7 @@ export class ChoreSchema extends BaseModel {
     'createdAt',
     'createdBy',
     'id',
+    'lastDone',
     'nextDue',
     'notes',
     'noticeDays',
@@ -58,6 +59,8 @@ export class ChoreSchema extends BaseModel {
   declare createdBy: string | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare lastDone: string | null
   @column()
   declare nextDue: string | null
   @column()

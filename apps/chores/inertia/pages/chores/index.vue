@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * Every active chore, by who it's assigned to; archived ones at the end.
+ * Every active chore, grouped by who it's assigned to, by category, or not
+ * at all (a setting this browser remembers); archived ones at the end.
  * Filtered by category and by tag through the query string
  * (?category=<id>|none&tag=<tag>), so a filtered list can be shared.
  */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { Link } from '@adonisjs/inertia/vue'
 import { Plus, X } from '@lucide/vue'
@@ -31,6 +32,48 @@ const props = defineProps<{
 }>()
 
 const showArchived = ref(false)
+
+/** How the list is grouped: remembered in this browser */
+type Grouping = 'person' | 'category' | 'none'
+const GROUPING_KEY = 'chores.grouping'
+const groupingOptions = [
+  { value: 'person', label: 'Person' },
+  { value: 'category', label: 'Category' },
+  { value: 'none', label: 'None' },
+]
+const stored = typeof localStorage === 'undefined' ? null : localStorage.getItem(GROUPING_KEY)
+const grouping = ref<Grouping>(
+  stored === 'category' || stored === 'none' || stored === 'person' ? stored : 'person'
+)
+watch(grouping, (value) => localStorage.setItem(GROUPING_KEY, value))
+
+type Shown = { key: string; title: string | null; chores: ChoreView[] }
+const shown = computed<Shown[]>(() => {
+  if (grouping.value === 'person') {
+    return props.groups.map((g) => ({
+      key: g.assignee?.id ?? '',
+      title: g.assignee?.name ?? 'Anyone',
+      chores: g.chores,
+    }))
+  }
+  const all = props.groups.flatMap((g) => g.chores)
+  if (grouping.value === 'none') return all.length ? [{ key: 'all', title: null, chores: all }] : []
+  const byCategory = new Map<string, Shown>()
+  for (const chore of all) {
+    const key = chore.category ? String(chore.category.id) : 'none'
+    const group = byCategory.get(key) ?? {
+      key,
+      title: chore.category?.name ?? 'Uncategorised',
+      chores: [],
+    }
+    group.chores.push(chore)
+    byCategory.set(key, group)
+  }
+  // By name, uncategorised last
+  return [...byCategory.values()].sort((a, b) =>
+    a.key === 'none' ? 1 : b.key === 'none' ? -1 : (a.title ?? '').localeCompare(b.title ?? '')
+  )
+})
 const filtered = computed(() => props.filter.category !== null || props.filter.tag !== null)
 
 function show(changes: Partial<ChoreListFilter>) {
@@ -66,7 +109,15 @@ const tag = computed({
       <Button :as="Link" route="chores.create" size="sm"><Plus /> New chore</Button>
     </template>
 
-    <div v-if="categories.length || tags.length" class="mb-6 grid grid-cols-2 gap-3">
+    <div class="mb-6 grid grid-cols-2 gap-3">
+      <Field label="Group by" for="grouping" class="col-span-2 sm:col-span-1">
+        <Select
+          id="grouping"
+          :model-value="grouping"
+          :options="groupingOptions"
+          @update:model-value="(v) => (grouping = v as Grouping)"
+        />
+      </Field>
       <Field v-if="categories.length" label="Category" for="filter-category">
         <Select
           id="filter-category"
@@ -94,9 +145,9 @@ const tag = computed({
     </List>
 
     <Section
-      v-for="(g, i) in groups"
-      :key="g.assignee?.id ?? ''"
-      :title="g.assignee?.name ?? 'Anyone'"
+      v-for="(g, i) in shown"
+      :key="g.key"
+      :title="g.title ?? undefined"
       :class="i === 0 ? 'mt-0' : ''"
     >
       <List>

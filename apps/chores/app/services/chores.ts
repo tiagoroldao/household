@@ -96,7 +96,14 @@ export async function choreViews(chores: Chore[], day: string): Promise<ChoreVie
     ...[...last.values()].map((c) => c.personId),
   ])
   return chores.map((chore) => {
-    const done = last.get(chore.id)
+    const completion = last.get(chore.id)
+    // A completion, or the day given without one, whichever is later
+    const done =
+      chore.lastDone && (!completion || chore.lastDone > completion.day)
+        ? { day: chore.lastDone, by: null }
+        : completion
+          ? { day: completion.day, by: ref(completion.personId)! }
+          : null
     const window = dueWindow(chore.schedule, chore.nextDue, day)
     return {
       id: chore.id,
@@ -115,7 +122,7 @@ export async function choreViews(chores: Chore[], day: string): Promise<ChoreVie
       window,
       windowText: window ? describeWindow(done?.day ?? null, window.due, day) : null,
       archived: chore.archivedAt !== null,
-      lastDone: done ? { day: done.day, by: ref(done.personId)! } : null,
+      lastDone: done,
       createdAt: chore.createdAt.toISO()!,
     }
   })
@@ -346,6 +353,7 @@ export async function createChore(input: ChoreInput, actor: Actor, day: string) 
         schedule: placed.schedule,
         noticeDays: input.noticeDays ?? 0,
         nextDue: placed.nextDue,
+        lastDone: input.lastDone || null,
         archivedAt: null,
         createdBy: actor.personId,
       },
@@ -378,6 +386,7 @@ export async function updateChore(id: number, changes: Partial<ChoreInput>, day:
   if (changes.assignee !== undefined) chore.assignee = changes.assignee || null
   if (changes.categoryId !== undefined) chore.categoryId = changes.categoryId || null
   if (changes.noticeDays !== undefined) chore.noticeDays = changes.noticeDays
+  if (changes.lastDone) chore.lastDone = changes.lastDone
 
   const same = changes.schedule ? sameRule(changes.schedule, chore.schedule) : true
   const followSchedule = changes.nextDue === null && changes.schedule?.kind !== 'once'
@@ -387,7 +396,7 @@ export async function updateChore(id: number, changes: Partial<ChoreInput>, day:
     let lastDone = changes.lastDone
     if (!lastDone && countsFromLastDone(schedule)) {
       const [last] = await Completion.query().where('chore_id', id).orderBy('day', 'desc').limit(1)
-      lastDone = last?.day
+      lastDone = [last?.day, chore.lastDone].filter(Boolean).sort().at(-1)
     }
     const placed = placeSchedule(schedule, { nextDue: changes.nextDue, lastDone, day })
     chore.schedule = placed.schedule

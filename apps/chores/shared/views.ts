@@ -46,7 +46,8 @@ export type ChoreView = {
   /** With a window: "done 9 days ago · 5 days left"; null otherwise */
   windowText: string | null
   archived: boolean
-  lastDone: { day: string; by: PersonRef } | null
+  /** The last completion, or the day given without one (`by` null: not known who) */
+  lastDone: { day: string; by: PersonRef | null } | null
   createdAt: string
 }
 
