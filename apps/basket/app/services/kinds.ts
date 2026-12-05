@@ -1,5 +1,6 @@
 import db from '@adonisjs/lucid/services/db'
 import Kind from '#models/kind'
+import { uriFor } from '#services/views'
 import { CANDIDATE_SCORE, similarity } from '#shared/matching'
 import { round, type PriceBasis } from '#shared/unit_prices'
 import type { KindView } from '#shared/views'
@@ -20,6 +21,7 @@ export interface KindInput {
 function kindView(k: Kind): KindView {
   return {
     id: k.id,
+    uri: uriFor('kind', k.id),
     name: k.name,
     basis: k.basis,
     // SQLite stores booleans as 0 / 1

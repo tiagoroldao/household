@@ -1,14 +1,75 @@
+# The hub and the apps behind Caddy (HTTPS). Settings: .env (from
+# deploy/household.env.example). Data: ./data/<service>, back it up.
+
+x-app: &app
+  restart: unless-stopped
+  depends_on: [caddy]
+
+x-household: &household
+  TZ: ${TZ:-UTC}
+  HUB_URL: https://${HUB_HOST:?set HUB_HOST in .env}
+
 services:
-  basket:
-    build: .
-    image: basket:latest
+  caddy:
+    image: caddy:2
     restart: unless-stopped
-    ports:
-      - '3333:3333'
+    ports: ['80:80', '443:443']
     environment:
-      APP_KEY: ${APP_KEY:?set APP_KEY in .env (node ace generate:key --show)}
-      APP_URL: ${APP_URL:-http://localhost:3333}
-      TZ: ${TZ:-UTC}
+      HUB_HOST: ${HUB_HOST}
+      BASKET_HOST: ${BASKET_HOST}
+      JOURNAL_HOST: ${JOURNAL_HOST}
+      CHORES_HOST: ${CHORES_HOST}
     volumes:
-      # The SQLite database and the receipt photos
-      - ./data:/data
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data
+    networks:
+      default:
+        # Services reach each other by their public names, through Caddy,
+        # so issuer, JWKS and manifests use the same URLs everywhere
+        aliases: ['${HUB_HOST}', '${BASKET_HOST}', '${JOURNAL_HOST}', '${CHORES_HOST}']
+
+  hub:
+    <<: *app
+    build: { context: ., args: { APP: hub } }
+    environment:
+      TZ: ${TZ:-UTC}
+      APP_KEY: ${HUB_APP_KEY:?set HUB_APP_KEY}
+      APP_URL: https://${HUB_HOST}
+      HOUSEHOLD_NAME: ${HOUSEHOLD_NAME:-Household}
+      HUB_ADMIN_EMAIL: ${HUB_ADMIN_EMAIL:-}
+    volumes: ['./data/hub:/data']
+
+  basket:
+    <<: *app
+    build: { context: ., args: { APP: basket } }
+    environment:
+      <<: *household
+      APP_KEY: ${BASKET_APP_KEY:?set BASKET_APP_KEY}
+      APP_URL: https://${BASKET_HOST}
+      HOUSEHOLD_APP_ID: basket
+      HUB_CLIENT_SECRET: ${BASKET_HUB_CLIENT_SECRET:-unregistered}
+      # Receipt photos, next to the database
+      STORAGE_PATH: /data
+    volumes: ['./data/basket:/data']
+
+  journal:
+    <<: *app
+    build: { context: ., args: { APP: journal } }
+    environment:
+      <<: *household
+      APP_KEY: ${JOURNAL_APP_KEY:?set JOURNAL_APP_KEY}
+      APP_URL: https://${JOURNAL_HOST}
+      HOUSEHOLD_APP_ID: journal
+      HUB_CLIENT_SECRET: ${JOURNAL_HUB_CLIENT_SECRET:-unregistered}
+    volumes: ['./data/journal:/data']
+
+  chores:
+    <<: *app
+    build: { context: ., args: { APP: chores } }
+    environment:
+      <<: *household
+      APP_KEY: ${CHORES_APP_KEY:?set CHORES_APP_KEY}
+      APP_URL: https://${CHORES_HOST}
+      HOUSEHOLD_APP_ID: chores
+      HUB_CLIENT_SECRET: ${CHORES_HUB_CLIENT_SECRET:-unregistered}
+    volumes: ['./data/chores:/data']

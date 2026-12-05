@@ -22,6 +22,7 @@ export function registerCatalogueTools(server: McpServer) {
   server.registerTool(
     'find_store',
     {
+      annotations: { readOnlyHint: true },
       description:
         "Fuzzy-search known stores by name, chain or alias (as printed on a receipt header). Each store has its chain's chainNotes: how that chain's receipts print things; read them before reading a receipt.",
       inputSchema: { query: z.string() },
@@ -38,6 +39,7 @@ export function registerCatalogueTools(server: McpServer) {
   server.registerTool(
     'create_store',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false },
       description:
         "Create a store. name = recognisable name including the branch (e.g. 'Esselunga Viale Piave'); chain = 'Esselunga' (an existing chain is reused, spaces and case ignored).",
       inputSchema: {
@@ -53,6 +55,7 @@ export function registerCatalogueTools(server: McpServer) {
   server.registerTool(
     'update_store',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       description: 'Edit a store, or replace its list of aliases.',
       inputSchema: {
         storeId: id(),
@@ -68,6 +71,7 @@ export function registerCatalogueTools(server: McpServer) {
   server.registerTool(
     'list_chains',
     {
+      annotations: { readOnlyHint: true },
       description: 'Chains with their notes and stores.',
       inputSchema: {},
     },
@@ -77,6 +81,7 @@ export function registerCatalogueTools(server: McpServer) {
   server.registerTool(
     'update_chain',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       description:
         "Rename a chain, or replace its notes: how its receipts print things, for the next reader (e.g. 'Repeated items print as separate lines', 'Counter goods print no weight'). Notes are replaced as a whole: keep what is still true.",
       inputSchema: {
@@ -92,6 +97,7 @@ export function registerCatalogueTools(server: McpServer) {
   server.registerTool(
     'match_receipt_lines',
     {
+      annotations: { readOnlyHint: true },
       description:
         "For raw receipt lines: receiptName = what the text means at this store's chain (use it, and follow its note); elsewhere = the same text at other chains (hints); candidates = fuzzy product matches. Use before saving a receipt; pass storeId.",
       inputSchema: { lines: z.array(z.string()).min(1), storeId: id().optional() },
@@ -102,6 +108,7 @@ export function registerCatalogueTools(server: McpServer) {
   server.registerTool(
     'set_receipt_name',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       description:
         "Record what a text printed on receipts means at a store's chain: the product, and a note for what the receipt doesn't say (e.g. 'XXL = size 7'). Use when the user explains a line. If the text already means another product there, nothing changes and a conflict is returned: confirm with the user, then call again with override: true.",
       inputSchema: {
@@ -118,6 +125,7 @@ export function registerCatalogueTools(server: McpServer) {
   server.registerTool(
     'list_receipt_names',
     {
+      annotations: { readOnlyHint: true },
       description:
         "Receipt names (text as printed -> product, with notes) at a store's chain, or of a product.",
       inputSchema: { storeId: id().optional(), productId: id().optional() },
@@ -128,6 +136,7 @@ export function registerCatalogueTools(server: McpServer) {
   server.registerTool(
     'remove_receipt_name',
     {
+      annotations: { readOnlyHint: false, destructiveHint: true },
       description: 'Forget a wrong receipt name.',
       inputSchema: { receiptNameId: id() },
     },
@@ -140,6 +149,7 @@ export function registerCatalogueTools(server: McpServer) {
   server.registerTool(
     'search_products',
     {
+      annotations: { readOnlyHint: true },
       description: 'Search the product catalogue (empty query = all products).',
       inputSchema: { query: z.string().optional(), limit: z.number().int().positive().default(30) },
     },
@@ -152,6 +162,7 @@ export function registerCatalogueTools(server: McpServer) {
   server.registerTool(
     'create_product',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false },
       description:
         'Create a catalogue product. Aliases are search words, not receipt texts (those are learnt per chain when lines are saved).',
       inputSchema: { ...productInput.shape, aliases: z.array(z.string()).optional() },
@@ -162,6 +173,7 @@ export function registerCatalogueTools(server: McpServer) {
   server.registerTool(
     'update_product',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       description:
         'Edit a product (name, brand, category, size, aliases). Aliases are search words (e.g. "latte"); receipt texts are receipt names.',
       inputSchema: {
@@ -176,6 +188,7 @@ export function registerCatalogueTools(server: McpServer) {
   server.registerTool(
     'merge_products',
     {
+      annotations: { readOnlyHint: false, destructiveHint: true },
       description:
         'Merge a duplicate product into another: its history, list items, receipt names and aliases move over, and the duplicate is deleted.',
       inputSchema: { keepProductId: id(), duplicateProductId: id() },

@@ -9,6 +9,7 @@ export function registerTripTools(server: McpServer) {
   server.registerTool(
     'create_trip',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false },
       description:
         'Start a shopping trip (a visit to a store), optionally linked to a shopping list.',
       inputSchema: {
@@ -25,6 +26,7 @@ export function registerTripTools(server: McpServer) {
   server.registerTool(
     'list_trips',
     {
+      annotations: { readOnlyHint: true },
       description:
         'Shopping trips, newest first. Filter by status: open | to_parse | parsed | reviewed.',
       inputSchema: {
@@ -38,6 +40,7 @@ export function registerTripTools(server: McpServer) {
   server.registerTool(
     'get_trip',
     {
+      annotations: { readOnlyHint: true },
       description: 'A trip with its receipts and saved lines.',
       inputSchema: { tripId: id() },
     },
@@ -47,6 +50,7 @@ export function registerTripTools(server: McpServer) {
   server.registerTool(
     'update_trip',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       description:
         "Edit a trip (store, date, total, title, notes, list, status — set 'reviewed' once the user confirmed the data).",
       inputSchema: {
@@ -66,6 +70,7 @@ export function registerTripTools(server: McpServer) {
   server.registerTool(
     'update_purchase',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       description:
         "Fix one saved receipt line (re-link it to another product, correct a weight or price). The unit price follows a new quantity or total unless given. Re-linking updates the text's receipt name at the chain; if it means another product there, the result has a conflict and the receipt name is unchanged unless overrideReceiptName is set.",
       inputSchema: {

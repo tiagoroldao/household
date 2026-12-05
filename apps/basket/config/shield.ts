@@ -36,8 +36,8 @@ const shieldConfig = defineConfig({
      * Route patterns to exclude from CSRF checks.
      * Useful for external webhooks or API endpoints.
      */
-    // MCP clients authenticate with an access token, not a session (app/controllers/mcp_controller.ts)
-    exceptRoutes: (ctx) => ctx.request.url().startsWith('/mcp'),
+    // MCP clients and link readers send a bearer token, not a session cookie
+    exceptRoutes: (ctx) => /^\/(mcp|links)(\/|$)/.test(ctx.request.url()),
 
     /**
      * Expose an encrypted XSRF-TOKEN cookie for frontend HTTP clients.

@@ -1,0 +1,16 @@
+# HTTPS for the hub and every app; Caddy gets the certificates.
+{$HUB_HOST} {
+	reverse_proxy hub:3333
+}
+
+{$BASKET_HOST} {
+	reverse_proxy basket:3333
+}
+
+{$JOURNAL_HOST} {
+	reverse_proxy journal:3333
+}
+
+{$CHORES_HOST} {
+	reverse_proxy chores:3333
+}

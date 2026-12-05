@@ -1,6 +1,8 @@
 # Household accounts, and access tokens for MCP
 
-Status: accepted, 2026-12-04
+Status: superseded by the platform's [ADR 0002](../../../../docs/adr/0002-hub-as-identity-provider.md), 2026-12-05: members sign in through the household hub, and MCP clients use OAuth or personal tokens from it.
+
+Accepted 2026-12-04.
 
 The prototype had one shared secret (`BASKET_TOKEN`) for both the web app and MCP. Basket now has **household members**: each signs in to the web app with email and password (session cookie), and creates **access tokens** for their MCP clients in Settings.
 

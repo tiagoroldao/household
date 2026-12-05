@@ -1,20 +1,20 @@
 import fs from 'node:fs'
 import { test } from '@japa/runner'
+import { memberSession } from '@household/kit/testing'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Trip from '#models/trip'
 import Receipt from '#models/receipt'
 import { createTrip } from '#services/trips'
 import { receiptPath } from '#services/receipt_images'
-import { createMember, receiptPhoto } from '#tests/helpers/fixtures'
+import { receiptPhoto } from '#tests/helpers/fixtures'
 
 test.group('Trips (web)', (group) => {
   group.each.setup(() => testUtils.db().truncate())
 
   test('snapping a receipt starts a trip waiting to be parsed', async ({ client, assert }) => {
-    const user = await createMember()
     const response = await client
       .post('/trips')
-      .loginAs(user)
+      .withSession(memberSession())
       .withCsrfToken()
       .file('photos[0]', await receiptPhoto())
       .redirects(0)
@@ -27,15 +27,14 @@ test.group('Trips (web)', (group) => {
   })
 
   test('the receipt photo is served to members only', async ({ client }) => {
-    const user = await createMember()
     await client
       .post('/trips')
-      .loginAs(user)
+      .withSession(memberSession())
       .withCsrfToken()
       .file('photos[0]', await receiptPhoto())
     const receipt = await Receipt.firstOrFail()
 
-    const image = await client.get(`/receipts/${receipt.id}/image`).loginAs(user)
+    const image = await client.get(`/receipts/${receipt.id}/image`).withSession(memberSession())
     image.assertStatus(200)
     image.assertHeader('content-type', 'image/jpeg')
 
@@ -44,11 +43,10 @@ test.group('Trips (web)', (group) => {
   })
 
   test('a file that is not an image is refused', async ({ client, assert }) => {
-    const user = await createMember()
     const trip = await createTrip()
     const response = await client
       .post(`/trips/${trip.id}/receipts`)
-      .loginAs(user)
+      .withSession(memberSession())
       .withCsrfToken()
       .header('referer', `/trips/${trip.id}`)
       .file('photos[0]', Buffer.from('not an image'), { filename: 'notes.txt' })
@@ -58,9 +56,11 @@ test.group('Trips (web)', (group) => {
   })
 
   test('the trip page gets the trip and its report', async ({ client, assert }) => {
-    const user = await createMember()
     const trip = await createTrip({ title: 'Saturday shop', date: '2037-03-07' })
-    const response = await client.get(`/trips/${trip.id}`).loginAs(user).withInertia()
+    const response = await client
+      .get(`/trips/${trip.id}`)
+      .withSession(memberSession())
+      .withInertia()
     response.assertStatus(200)
     response.assertInertiaComponent('trips/show')
     assert.equal(response.inertiaProps.trip.title, 'Saturday shop')
@@ -69,11 +69,10 @@ test.group('Trips (web)', (group) => {
   })
 
   test('a member marks a trip reviewed', async ({ client, assert }) => {
-    const user = await createMember()
     const trip = await createTrip()
     await client
       .patch(`/trips/${trip.id}`)
-      .loginAs(user)
+      .withSession(memberSession())
       .withCsrfToken()
       .json({ status: 'reviewed' })
     const saved = await Trip.findOrFail(trip.id)
@@ -81,11 +80,10 @@ test.group('Trips (web)', (group) => {
   })
 
   test('an unknown status is refused', async ({ client, assert }) => {
-    const user = await createMember()
     const trip = await createTrip()
     const response = await client
       .patch(`/trips/${trip.id}`)
-      .loginAs(user)
+      .withSession(memberSession())
       .withCsrfToken()
       .header('referer', `/trips/${trip.id}`)
       .json({ status: 'paid' })
@@ -96,16 +94,15 @@ test.group('Trips (web)', (group) => {
   })
 
   test('deleting a trip deletes its photos', async ({ client, assert }) => {
-    const user = await createMember()
     await client
       .post('/trips')
-      .loginAs(user)
+      .withSession(memberSession())
       .withCsrfToken()
       .file('photos[0]', await receiptPhoto())
     const receipt = await Receipt.firstOrFail()
     const file = receiptPath(receipt.fileName)
 
-    await client.delete(`/trips/${receipt.tripId}`).loginAs(user).withCsrfToken()
+    await client.delete(`/trips/${receipt.tripId}`).withSession(memberSession()).withCsrfToken()
     assert.isNull(await Trip.find(receipt.tripId))
     assert.isFalse(fs.existsSync(file))
   })

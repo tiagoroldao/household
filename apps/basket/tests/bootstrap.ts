@@ -7,9 +7,9 @@ import { pluginAdonisJS } from '@japa/plugin-adonisjs'
 import { dbAssertions } from '@adonisjs/lucid/plugins/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { sessionApiClient } from '@adonisjs/session/plugins/api_client'
-import { authApiClient } from '@adonisjs/auth/plugins/api_client'
 import { inertiaApiClient } from '@adonisjs/inertia/plugins/api_client'
 import { shieldApiClient } from '@adonisjs/shield/plugins/api_client'
+import { fakeHub } from '@household/kit/testing'
 import { receiptsDir } from '#services/receipt_images'
 
 /**
@@ -23,13 +23,17 @@ export const plugins: Config['plugins'] = [
   dbAssertions(app),
   apiClient(),
   sessionApiClient(app),
-  authApiClient(app),
   inertiaApiClient(app),
   shieldApiClient(),
 ]
 
 export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
-  setup: [() => testUtils.db().migrate()],
+  // No hub in tests: tokens are signed locally, people come from memory
+  setup: [
+    () =>
+      fakeHub([{ id: 'person-1', name: 'Ana', isChild: false, uri: 'hh://hub/person/person-1' }]),
+    () => testUtils.db().migrate(),
+  ],
   teardown: [() => fs.rm(receiptsDir(), { recursive: true, force: true })],
 }
 

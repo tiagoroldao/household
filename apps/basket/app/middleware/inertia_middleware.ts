@@ -1,18 +1,22 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 import BaseInertiaMiddleware from '@adonisjs/inertia/inertia_middleware'
-import { memberView } from '#services/views'
+import { householdConfig } from '@household/kit'
+import { sessionMember } from '@household/kit/adonis'
 
 export default class InertiaMiddleware extends BaseInertiaMiddleware {
   /**
-   * Props every page receives. A page may render before the session or
-   * auth middleware ran (a 404, for one), so the context may be partial.
+   * Props every page receives. A page may render before the session
+   * middleware ran (a 404, for one), so the context may be partial.
    */
   share(ctx: HttpContext) {
-    const { auth } = ctx as Partial<HttpContext>
+    const member = ctx.session ? sessionMember(ctx) : null
     return {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
-      user: ctx.inertia.always(auth?.user ? memberView(auth.user) : undefined),
+      // Signed in through the hub (@household/kit)
+      member: ctx.inertia.always(member ? { name: member.name, personId: member.personId } : null),
+      hubUrl: ctx.inertia.always(householdConfig().hubUrl),
+      csrfToken: ctx.inertia.always(ctx.request.csrfToken as string | undefined),
     }
   }
 
@@ -24,9 +28,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     const { session } = ctx as Partial<HttpContext>
     const success: string | undefined = session?.flashMessages.get('success')
     const error: string | undefined = session?.flashMessages.get('error')
-    // A new MCP access token: its secret is shown once (Settings)
-    const newToken: string | undefined = session?.flashMessages.get('newToken')
-    return { success, error, newToken }
+    return { success, error }
   }
 
   async handle(ctx: HttpContext, next: NextFn) {

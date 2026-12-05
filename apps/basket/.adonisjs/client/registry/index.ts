@@ -14,36 +14,6 @@ const routes = {
     tokens: [[0,"healthz"]],
     types: placeholder as Registry['health']['types'],
   },
-  'session.create': {
-    methods: ["GET","HEAD"],
-    pattern: '/login',
-    tokens: [[0,"login"]],
-    types: placeholder as Registry['session.create']['types'],
-  },
-  'session.store': {
-    methods: ["POST"],
-    pattern: '/login',
-    tokens: [[0,"login"]],
-    types: placeholder as Registry['session.store']['types'],
-  },
-  'setup.create': {
-    methods: ["GET","HEAD"],
-    pattern: '/setup',
-    tokens: [[0,"setup"]],
-    types: placeholder as Registry['setup.create']['types'],
-  },
-  'setup.store': {
-    methods: ["POST"],
-    pattern: '/setup',
-    tokens: [[0,"setup"]],
-    types: placeholder as Registry['setup.store']['types'],
-  },
-  'session.destroy': {
-    methods: ["POST"],
-    pattern: '/logout',
-    tokens: [[0,"logout"]],
-    types: placeholder as Registry['session.destroy']['types'],
-  },
   'dashboard.index': {
     methods: ["GET","HEAD"],
     pattern: '/',
@@ -223,36 +193,6 @@ const routes = {
     pattern: '/settings',
     tokens: [[0,"settings"]],
     types: placeholder as Registry['settings.index']['types'],
-  },
-  'access_tokens.store': {
-    methods: ["POST"],
-    pattern: '/settings/tokens',
-    tokens: [[0,"settings"],[0,"tokens"]],
-    types: placeholder as Registry['access_tokens.store']['types'],
-  },
-  'access_tokens.destroy': {
-    methods: ["DELETE"],
-    pattern: '/settings/tokens/:id',
-    tokens: [[0,"settings"],[0,"tokens"],[1,"id"]],
-    types: placeholder as Registry['access_tokens.destroy']['types'],
-  },
-  'members.store': {
-    methods: ["POST"],
-    pattern: '/settings/members',
-    tokens: [[0,"settings"],[0,"members"]],
-    types: placeholder as Registry['members.store']['types'],
-  },
-  'mcp': {
-    methods: ["HEAD","OPTIONS","GET","POST","PUT","PATCH","DELETE"],
-    pattern: '/mcp',
-    tokens: [[0,"mcp"]],
-    types: placeholder as Registry['mcp']['types'],
-  },
-  'mcp.with_token': {
-    methods: ["HEAD","OPTIONS","GET","POST","PUT","PATCH","DELETE"],
-    pattern: '/mcp/:token',
-    tokens: [[0,"mcp"],[1,"token"]],
-    types: placeholder as Registry['mcp.with_token']['types'],
   },
 } as const satisfies Record<string, AdonisEndpoint>
 

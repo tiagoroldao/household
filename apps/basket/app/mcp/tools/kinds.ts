@@ -16,6 +16,7 @@ export function registerKindTools(server: McpServer) {
   server.registerTool(
     'list_kinds',
     {
+      annotations: { readOnlyHint: true },
       description:
         'Kinds: what the household shops for ("Basmati rice"), grouping interchangeable products for price comparison. With a query, the best matches. Check here before creating a kind.',
       inputSchema: { query: z.string().optional() },
@@ -26,6 +27,7 @@ export function registerKindTools(server: McpServer) {
   server.registerTool(
     'create_kind',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false },
       description:
         'Create a kind: products the household treats as interchangeable ("Basmati rice", "Whole milk"), compared per basis. Not a category: as narrow as what the household would swap.',
       inputSchema: {
@@ -41,6 +43,7 @@ export function registerKindTools(server: McpServer) {
   server.registerTool(
     'update_kind',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       description:
         "Rename a kind, change its basis or whether its brand matters, or replace its notes. A product's kind is set with update_product.",
       inputSchema: {

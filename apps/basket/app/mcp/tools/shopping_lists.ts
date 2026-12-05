@@ -16,6 +16,7 @@ export function registerShoppingListTools(server: McpServer) {
   server.registerTool(
     'get_lists',
     {
+      annotations: { readOnlyHint: true },
       description: 'Shopping lists with item counts.',
       inputSchema: { includeArchived: z.boolean().default(false) },
     },
@@ -25,6 +26,7 @@ export function registerShoppingListTools(server: McpServer) {
   server.registerTool(
     'get_list',
     {
+      annotations: { readOnlyHint: true },
       description: 'A shopping list with its items.',
       inputSchema: { shoppingListId: id() },
     },
@@ -34,6 +36,7 @@ export function registerShoppingListTools(server: McpServer) {
   server.registerTool(
     'create_list',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false },
       description: 'Create a shopping list, optionally with items.',
       inputSchema: { name: z.string().min(1), items: z.array(z.string()).optional() },
     },
@@ -43,6 +46,7 @@ export function registerShoppingListTools(server: McpServer) {
   server.registerTool(
     'add_list_items',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false },
       description:
         'Add items to a list. Pass productId when that product is wanted, or kindId when any product of the kind will do; otherwise an obvious kind, else an obvious product, is linked.',
       inputSchema: {
@@ -69,6 +73,7 @@ export function registerShoppingListTools(server: McpServer) {
   server.registerTool(
     'update_list_item',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       description:
         'Edit, check or uncheck a list item, or link it to a product or a kind (naming one clears the other).',
       inputSchema: {
@@ -87,6 +92,7 @@ export function registerShoppingListTools(server: McpServer) {
   server.registerTool(
     'remove_list_item',
     {
+      annotations: { readOnlyHint: false, destructiveHint: true },
       description: 'Delete an item from a list.',
       inputSchema: { itemId: id() },
     },
@@ -99,6 +105,7 @@ export function registerShoppingListTools(server: McpServer) {
   server.registerTool(
     'archive_list',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       description: 'Archive (or unarchive) a shopping list.',
       inputSchema: { shoppingListId: id(), archived: z.boolean().default(true) },
     },

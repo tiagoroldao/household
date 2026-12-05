@@ -7,6 +7,7 @@ import { createTrip, addReceipt } from '#services/trips'
 import { createShoppingList } from '#services/shopping_lists'
 import { createProduct, createStore } from '#services/catalogue'
 import { storeUpload } from '#services/receipt_images'
+import { accessToken } from '@household/kit/testing'
 import { memberWithToken, receiptPhoto } from '#tests/helpers/fixtures'
 import { callTool, mcpRequest } from '#tests/helpers/mcp'
 
@@ -16,7 +17,7 @@ test.group('MCP: access', (group) => {
   test('refuses requests without a token, or with a wrong one', async ({ client }) => {
     const none = await mcpRequest(client, null, 'tools/list')
     none.assertStatus(401)
-    const wrong = await mcpRequest(client, 'bsk_1.not-a-real-secret', 'tools/list')
+    const wrong = await mcpRequest(client, 'hhp_not-a-real-token', 'tools/list')
     wrong.assertStatus(401)
   })
 
@@ -55,7 +56,7 @@ test.group('MCP: access', (group) => {
     const text = tool.body().result.content[0].text
     assert.include(text, 'Variants are separate products')
     const resource = await mcpRequest(client, token, 'resources/read', {
-      uri: 'basket://guidelines',
+      uri: 'hh://basket/guidelines',
     })
     assert.equal(resource.body().result.contents[0].text, text)
   })
@@ -496,5 +497,49 @@ test.group('MCP: whether a brand matters', (group) => {
     })
     assert.isTrue(match.data[0].candidates[0].kindBrandMatters)
     assert.isFalse(match.data[1].candidates[0].kindBrandMatters)
+  })
+})
+
+test.group('MCP: household access boundaries', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  test('refuses a token for another app', async ({ client }) => {
+    const token = await accessToken({ audience: 'http://journal.test' })
+    const response = await mcpRequest(client, token, 'tools/list')
+    response.assertStatus(401)
+  })
+
+  test('read-only clients see only read tools', async ({ client, assert }) => {
+    const { token } = await memberWithToken(['basket:read'])
+    const response = await mcpRequest(client, token, 'tools/list')
+    const names = response.body().result.tools.map((t: { name: string }) => t.name)
+    assert.includeMembers(names, [
+      'get_overview',
+      'list_trips',
+      'match_receipt_lines',
+      'get_guidelines',
+    ])
+    assert.notInclude(names, 'save_parsed_receipt')
+    assert.notInclude(names, 'create_trip')
+    const refused = await callTool(client, token, 'create_trip', {})
+    assert.isTrue(refused.isError)
+  })
+
+  test('trips carry their link, which reads as a summary', async ({ client, assert }) => {
+    const { token } = await memberWithToken()
+    const trip = await callTool(client, token, 'create_trip', { title: 'Weekly shop' })
+    assert.equal(trip.data.uri, `hh://basket/trip/${trip.data.id}`)
+    const summary = await client.get('/links/summary').qs({ uri: trip.data.uri }).bearerToken(token)
+    summary.assertStatus(200)
+    assert.containSubset(summary.body(), {
+      type: 'trip',
+      title: 'Weekly shop',
+      url: `http://localhost:3334/trips/${trip.data.id}`,
+    })
+    const manifest = await client.get('/.well-known/household-app.json')
+    assert.deepEqual(
+      manifest.body().links.types.map((t: { type: string }) => t.type),
+      ['trip', 'product', 'kind', 'list']
+    )
   })
 })

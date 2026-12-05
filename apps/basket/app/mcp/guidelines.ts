@@ -2,7 +2,7 @@ import { CATEGORIES } from '#shared/statuses'
 
 /**
  * How to keep Basket's data consistent, for every model and session that
- * uses it: served by the get_guidelines tool, the basket://guidelines
+ * uses it: served by the get_guidelines tool, the hh://basket/guidelines
  * resource and the process_receipts prompt, and pointed to by the
  * handshake instructions (app/mcp/instructions.ts). Each rule is here
  * because getting it wrong spoils price comparisons for later sessions.

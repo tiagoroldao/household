@@ -20,8 +20,14 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   // App
   APP_KEY: Env.schema.secret(),
-  // Public address, for links built outside a request (none yet)
-  APP_URL: Env.schema.string.optional({ format: 'url', tld: false }),
+  // Public base URL: the app's OAuth resource and the base of its links
+  APP_URL: Env.schema.string({ format: 'url', tld: false }),
+
+  // Household (docs/standards/household-app.md): the app's id and secret
+  // from registering it in the hub, and the hub's public URL
+  HOUSEHOLD_APP_ID: Env.schema.string(),
+  HUB_URL: Env.schema.string({ format: 'url', tld: false }),
+  HUB_CLIENT_SECRET: Env.schema.secret(),
 
   // Session
   SESSION_DRIVER: Env.schema.enum(['cookie', 'memory', 'database'] as const),

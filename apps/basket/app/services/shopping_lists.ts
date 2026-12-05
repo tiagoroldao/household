@@ -3,7 +3,7 @@ import ShoppingList from '#models/shopping_list'
 import ListItem from '#models/list_item'
 import { AUTO_LINK_SCORE } from '#shared/matching'
 import type { ListItemView, ShoppingListSummary, ShoppingListView } from '#shared/views'
-import { listItemView } from '#services/views'
+import { listItemView, uriFor } from '#services/views'
 import { definedOnly, listProducts } from '#services/catalogue'
 import { listKinds } from '#services/kinds'
 
@@ -31,6 +31,7 @@ export async function listSummaries(includeArchived = false): Promise<ShoppingLi
   const lists = await query
   return lists.map((l) => ({
     id: l.id,
+    uri: uriFor('list', l.id),
     name: l.name,
     archived: Boolean(l.archived),
     itemCount: Number(l.$extras.item_count),
@@ -49,6 +50,7 @@ export async function getShoppingList(id: number): Promise<ShoppingListView> {
     .orderBy('id')
   return {
     id: list.id,
+    uri: uriFor('list', list.id),
     name: list.name,
     archived: Boolean(list.archived),
     items: items.map(listItemView),

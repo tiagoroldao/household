@@ -1,18 +1,12 @@
 import type { DateTime } from 'luxon'
+import { linkFor } from '@household/kit'
+import env from '#start/env'
 import type Store from '#models/store'
 import type Product from '#models/product'
 import type ListItem from '#models/list_item'
 import type Receipt from '#models/receipt'
 import type Purchase from '#models/purchase'
-import type User from '#models/user'
-import type {
-  ListItemView,
-  MemberView,
-  ProductView,
-  PurchaseView,
-  ReceiptView,
-  StoreView,
-} from '#shared/views'
+import type { ListItemView, ProductView, PurchaseView, ReceiptView, StoreView } from '#shared/views'
 
 /**
  * Models to the plain shapes of `shared/views.ts`. Relations used here
@@ -21,6 +15,10 @@ import type {
  */
 
 export const isoDate = (d: DateTime) => d.toISODate()!
+
+/** A record's household link: hh://basket/<type>/<id> (docs/standards/household-app.md) */
+export const uriFor = (type: 'trip' | 'product' | 'kind' | 'list', id: number) =>
+  linkFor(env.get('HOUSEHOLD_APP_ID'), type, id)
 export const isoDateTime = (d: DateTime | null) => (d ? d.toISO() : null)
 
 export function storeView(s: Store): StoreView {
@@ -38,6 +36,7 @@ export function storeView(s: Store): StoreView {
 export function productView(p: Product): ProductView {
   return {
     id: p.id,
+    uri: uriFor('product', p.id),
     name: p.name,
     brand: p.brand,
     category: p.category,
@@ -91,8 +90,4 @@ export function purchaseView(p: Purchase): PurchaseView {
     lineTotal: p.lineTotal,
     discount: p.discount,
   }
-}
-
-export function memberView(u: User): MemberView {
-  return { id: u.id, fullName: u.fullName, email: u.email }
 }

@@ -16,7 +16,7 @@ const script = (body: string) => `<script setup lang="ts">\n${body}\n</script>\n
 
 test.group('Lint: no hard-coded colours', (group) => {
   // Loading ESLint and its config takes a few seconds
-  group.each.timeout(30_000)
+  group.each.timeout(60_000)
 
   test('flags hex values, colour functions and arbitrary colours', async ({ assert }) => {
     assert.deepEqual(

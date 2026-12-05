@@ -34,6 +34,8 @@ export type ChainView = {
 
 export type ProductView = {
   id: number
+  /** Its household link (hh://basket/…) */
+  uri: string
   name: string
   brand: string | null
   category: string | null
@@ -83,6 +85,8 @@ export type ReceiptNameResult =
 /** What the household shops for ("Basmati rice"), compared per `basis` */
 export type KindView = {
   id: number
+  /** Its household link (hh://basket/…) */
+  uri: string
   name: string
   basis: PriceBasis
   /**
@@ -151,6 +155,8 @@ export type ReceiptLineMatch = {
 
 export type ShoppingListSummary = {
   id: number
+  /** Its household link (hh://basket/…) */
+  uri: string
   name: string
   archived: boolean
   itemCount: number
@@ -174,6 +180,8 @@ export type ListItemView = {
 
 export type ShoppingListView = {
   id: number
+  /** Its household link (hh://basket/…) */
+  uri: string
   name: string
   archived: boolean
   items: ListItemView[]
@@ -183,6 +191,8 @@ export type ShoppingListView = {
 
 export type TripSummary = {
   id: number
+  /** Its household link (hh://basket/…) */
+  uri: string
   title: string | null
   date: string
   status: TripStatus
@@ -362,16 +372,3 @@ export type SpendingSummary = {
 }
 
 // ---------- household ----------
-
-export type MemberView = {
-  id: number
-  fullName: string | null
-  email: string
-}
-
-export type AccessTokenView = {
-  id: number
-  name: string | null
-  createdAt: string | null
-  lastUsedAt: string | null
-}

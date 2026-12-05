@@ -1,0 +1,13 @@
+/* Journal: the shared tokens (@household/ui), plus the app's own. */
+
+@import 'tailwindcss';
+@import '@household/ui/css/tokens.css';
+/* Shared components live outside this app: let Tailwind see their classes */
+@source '../../../../packages/ui';
+
+/* To give the app its own colour, override the brand tokens here:
+:root {
+  --primary: oklch(0.5 0.12 250);
+  --ring: oklch(0.5 0.12 250);
+}
+*/

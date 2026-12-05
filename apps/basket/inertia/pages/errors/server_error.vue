@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3'
 import { Link } from '@adonisjs/inertia/vue'
-import AuthLayout from '~/layouts/auth.vue'
+import PlainLayout from '~/layouts/plain.vue'
 import Button from '@household/ui/components/button.vue'
 
-defineOptions({ layout: AuthLayout })
+defineOptions({ layout: PlainLayout })
 </script>
 
 <template>

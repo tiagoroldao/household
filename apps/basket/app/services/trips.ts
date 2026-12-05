@@ -18,7 +18,7 @@ import type {
   TripSummary,
   TripView,
 } from '#shared/views'
-import { isoDate, purchaseView, receiptView } from '#services/views'
+import { isoDate, purchaseView, receiptView, uriFor } from '#services/views'
 import { createProduct, definedOnly, type ProductInput } from '#services/catalogue'
 import { setReceiptName } from '#services/receipt_names'
 import { deleteReceiptFile } from '#services/receipt_images'
@@ -39,6 +39,7 @@ const SUMMARY_COUNTS = [
 function tripSummary(t: Trip): TripSummary {
   return {
     id: t.id,
+    uri: uriFor('trip', t.id),
     title: t.title,
     date: isoDate(t.date),
     status: t.status,

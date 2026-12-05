@@ -3,15 +3,6 @@ import type { routes } from './index.ts'
 
 export interface ApiDefinition {
   health: typeof routes['health']
-  session: {
-    create: typeof routes['session.create']
-    store: typeof routes['session.store']
-    destroy: typeof routes['session.destroy']
-  }
-  setup: {
-    create: typeof routes['setup.create']
-    store: typeof routes['setup.store']
-  }
   dashboard: {
     index: typeof routes['dashboard.index']
   }
@@ -61,15 +52,5 @@ export interface ApiDefinition {
   }
   settings: {
     index: typeof routes['settings.index']
-  }
-  accessTokens: {
-    store: typeof routes['access_tokens.store']
-    destroy: typeof routes['access_tokens.destroy']
-  }
-  members: {
-    store: typeof routes['members.store']
-  }
-  mcp: typeof routes['mcp'] & {
-    withToken: typeof routes['mcp.with_token']
   }
 }

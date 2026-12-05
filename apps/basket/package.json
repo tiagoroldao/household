@@ -37,7 +37,8 @@
     "#start/*": "./start/*.js",
     "#config/*": "./config/*.js",
     "#shared/*": "./shared/*.js",
-    "#mcp/*": "./app/mcp/*.js"
+    "#mcp/*": "./app/mcp/*.js",
+    "#app/*": "./app/*.js"
   },
   "devDependencies": {
     "@adonisjs/assembler": "^8.6.0",
@@ -65,7 +66,6 @@
     "youch": "^4.1.1"
   },
   "dependencies": {
-    "@adonisjs/auth": "^10.1.1",
     "@adonisjs/bodyparser": "^11.1.0",
     "@adonisjs/core": "^7.7.0",
     "@adonisjs/cors": "^3.0.1",
@@ -76,6 +76,7 @@
     "@adonisjs/shield": "^9.0.1",
     "@adonisjs/static": "^2.0.2",
     "@adonisjs/vite": "^6.0.4",
+    "@household/kit": "*",
     "@household/ui": "*",
     "@inertiajs/core": "^3.11.0",
     "@inertiajs/vue3": "^3.11.0",

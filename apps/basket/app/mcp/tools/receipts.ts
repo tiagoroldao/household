@@ -12,6 +12,7 @@ export function registerReceiptTools(server: McpServer) {
   server.registerTool(
     'list_pending_receipts',
     {
+      annotations: { readOnlyHint: true },
       description: "Receipts uploaded but not yet parsed (status 'to_parse'), oldest first.",
       inputSchema: {},
     },
@@ -21,6 +22,7 @@ export function registerReceiptTools(server: McpServer) {
   server.registerTool(
     'get_receipt_image',
     {
+      annotations: { readOnlyHint: true },
       description:
         'Return the receipt photo. Tall receipts are split into overlapping parts (top to bottom) so small print stays readable.',
       inputSchema: {
@@ -67,6 +69,7 @@ export function registerReceiptTools(server: McpServer) {
   server.registerTool(
     'save_parsed_receipt',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       description:
         "Store the parsed lines of a receipt (or of a trip without photo), set the trip's store/date/total, mark the receipt parsed, tick bought items off the trip's shopping list, and return a price report (rises vs last time, cheaper elsewhere). Pass receiptId, or tripId when the user shared the receipt directly in the chat.",
       inputSchema: {
@@ -92,6 +95,7 @@ export function registerReceiptTools(server: McpServer) {
   server.registerTool(
     'mark_receipt',
     {
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       description:
         "Set a receipt's status by hand: 'error' if unreadable or not a receipt, 'to_parse' to queue it again.",
       inputSchema: {

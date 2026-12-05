@@ -8,6 +8,7 @@ export function registerOverviewTools(server: McpServer) {
   server.registerTool(
     'get_overview',
     {
+      annotations: { readOnlyHint: true },
       description:
         'Snapshot of the household data: pending receipts, recent trips, open lists, stores. A good first call.',
       inputSchema: {},

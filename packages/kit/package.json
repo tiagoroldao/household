@@ -1,0 +1,47 @@
+{
+  "name": "@household/kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "What a household app needs to follow the standard (docs/standards/household-app.md): manifest, links, hub auth, people, MCP helpers",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./adonis": {
+      "types": "./dist/adonis/index.d.ts",
+      "default": "./dist/adonis/index.js"
+    },
+    "./adonis/load_member_middleware": {
+      "types": "./dist/adonis/load_member_middleware.d.ts",
+      "default": "./dist/adonis/load_member_middleware.js"
+    },
+    "./adonis/require_member_middleware": {
+      "types": "./dist/adonis/require_member_middleware.d.ts",
+      "default": "./dist/adonis/require_member_middleware.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
+    "check": "tsc -p tsconfig.json",
+    "prepare": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "jose": "^6.2.3",
+    "openid-client": "^6.8.1"
+  },
+  "peerDependencies": {
+    "@adonisjs/core": "^7.0.0",
+    "@adonisjs/session": "^8.0.0",
+    "@modelcontextprotocol/sdk": "^1.20.0"
+  }
+}

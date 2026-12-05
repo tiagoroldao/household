@@ -3,31 +3,26 @@
 | Routes
 |--------------------------------------------------------------------------
 |
-| Pages are Inertia; the MCP endpoint is for LLM clients. Route names
+| Pages are Inertia, for members signed in through the hub. Route names
 | (resource.action) are what pages use: <Form route="trips.update">.
+| householdRoutes adds what the household standard asks of every app:
+| manifest, MCP, link summaries, sign-in.
 |
 */
 
+import router from '@adonisjs/core/services/router'
+import { householdRoutes } from '@household/kit/adonis'
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
-import router from '@adonisjs/core/services/router'
+import { household } from '#app/household'
 
 router.get('/healthz', () => ({ ok: true })).as('health')
 
-// ---------- sign in, first run ----------
-router
-  .group(() => {
-    router.get('login', [controllers.Session, 'create'])
-    router.post('login', [controllers.Session, 'store'])
-    router.get('setup', [controllers.Setup, 'create'])
-    router.post('setup', [controllers.Setup, 'store'])
-  })
-  .use(middleware.guest())
+householdRoutes(router, household)
 
 // ---------- the app ----------
 router
   .group(() => {
-    router.post('logout', [controllers.Session, 'destroy'])
     router.get('/', [controllers.Dashboard, 'index'])
 
     router.post('trips', [controllers.Trips, 'store'])
@@ -65,12 +60,5 @@ router
     router.patch('stores/:id', [controllers.Stores, 'update'])
 
     router.get('settings', [controllers.Settings, 'index'])
-    router.post('settings/tokens', [controllers.AccessTokens, 'store'])
-    router.delete('settings/tokens/:id', [controllers.AccessTokens, 'destroy'])
-    router.post('settings/members', [controllers.Members, 'store'])
   })
-  .use(middleware.auth())
-
-// ---------- MCP (Streamable HTTP) ----------
-router.any('mcp', [controllers.Mcp, 'handle']).use(middleware.mcpAuth())
-router.any('mcp/:token', [controllers.Mcp, 'handle']).as('mcp.with_token').use(middleware.mcpAuth())
+  .use(middleware.member())
