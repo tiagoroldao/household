@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { errors } from '@vinejs/vine'
 import {
   deleteEntry,
   getEntry,
@@ -22,6 +23,28 @@ async function threadOptions(actor: Actor, entry?: EntryView) {
   const options = open.map((t) => ({ id: t.id, title: t.title }))
   if (own && !open.some((t) => t.id === own.id)) options.push({ id: own.id, title: own.title })
   return options
+}
+
+/** The form sends every fact it has: none means none left */
+function formFacts<F extends { data?: Record<string, string | null> }>(facts: F[] | undefined) {
+  return (facts ?? []).map((f) => ({ ...f, data: f.data ?? {} }))
+}
+
+/**
+ * A fact the entries service refuses (a required field left out, a fact
+ * whose person is unclear) comes back as the form's error on its facts,
+ * keeping what the member typed; other refusals go on as they are.
+ */
+async function withFactErrors<T>(write: () => Promise<T>): Promise<T> {
+  try {
+    return await write()
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ''
+    if ((error as { status?: number }).status === 422 && message.startsWith('facts[')) {
+      throw new errors.E_VALIDATION_ERROR([{ field: 'facts', message, rule: 'facts' }])
+    }
+    throw error
+  }
 }
 
 /** The journal's pages; who may see what is decided in the entries service */
@@ -53,8 +76,10 @@ export default class EntriesController {
   }
 
   async store({ request, response, session, actor }: HttpContext) {
-    const { tags, ...input } = await request.validateUsing(entryValidator)
-    const entry = await writeEntry({ ...input, tags: parseTags(tags) }, actor!)
+    const { tags, facts, ...input } = await request.validateUsing(entryValidator)
+    const entry = await withFactErrors(() =>
+      writeEntry({ ...input, tags: parseTags(tags), facts: formFacts(facts) }, actor!)
+    )
     session.flash('success', 'Written')
     return response.redirect().toRoute('entries.show', { id: entry.id })
   }
@@ -74,11 +99,13 @@ export default class EntriesController {
   }
 
   async update({ request, response, session, params, actor }: HttpContext) {
-    const { tags, ...input } = await request.validateUsing(entryValidator)
-    await updateEntry(
-      Number(params.id),
-      { ...input, people: input.people ?? [], tags: parseTags(tags) },
-      actor!
+    const { tags, facts, ...input } = await request.validateUsing(entryValidator)
+    await withFactErrors(() =>
+      updateEntry(
+        Number(params.id),
+        { ...input, people: input.people ?? [], tags: parseTags(tags), facts: formFacts(facts) },
+        actor!
+      )
     )
     session.flash('success', 'Saved')
     return response.redirect().toRoute('entries.show', { id: params.id })

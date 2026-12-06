@@ -133,6 +133,35 @@ test.group('Facets and facts', (group) => {
     assert.lengthOf(await Fact.all(), 0)
   })
 
+  test('moves facts that took the entry’s day or person when it changes', async ({
+    client,
+    assert,
+  }) => {
+    const token = await accessToken()
+    const written = await callTool(client, token, 'write_entry', {
+      ...fever,
+      facts: [
+        ...fever.facts,
+        // Another day, and someone else: these stay
+        { type: 'milestone', person: 'person-1', day: '2037-03-09', data: { what: 'x' } },
+      ],
+    })
+    await callTool(client, token, 'update_entry', {
+      id: written.data.id,
+      day: '2037-03-11',
+      people: ['person-2'],
+    })
+    const facts = await Fact.query().orderBy('id')
+    assert.deepEqual(
+      facts.map((f) => [f.type, f.day, f.person]),
+      [
+        ['health.temperature', '2037-03-11', 'person-2'],
+        ['health.medication', '2037-03-11', 'person-2'],
+        ['milestone', '2037-03-09', 'person-1'],
+      ]
+    )
+  })
+
   test('logs facts by their types, not their values', async ({ client, assert }) => {
     await callTool(client, await accessToken(), 'write_entry', fever)
     const [call] = await LoggedCall.all()

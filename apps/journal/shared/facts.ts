@@ -184,6 +184,29 @@ export function checkFactData(
   return problems.length ? { problems } : { data: clean }
 }
 
+/**
+ * Facts that only took the entry's day or person follow it when the entry
+ * changes: a fact on the entry's old day moves to its new day, and when an
+ * entry about one person becomes about another one person, facts about the
+ * first move to the second. Facts given another day, or about someone else,
+ * stay. Used when an entry changes without its facts (update_entry) and by
+ * the entry form as it is edited.
+ */
+export function followEntry<F extends { day: string; person: string | null }>(
+  facts: F[],
+  before: { day: string; people: readonly string[] },
+  after: { day: string; people: readonly string[] }
+): F[] {
+  const from = before.people.length === 1 ? before.people[0] : null
+  const to = after.people.length === 1 ? after.people[0] : null
+  const swap = from !== null && to !== null && from !== to
+  return facts.map((f) => ({
+    ...f,
+    day: f.day === before.day ? after.day : f.day,
+    person: swap && f.person === from ? to : f.person,
+  }))
+}
+
 /** A fact as a person reads it: "38.6 °C (ear)", "paracetamol 5 ml for fever" */
 export function describeFact(type: string, data: FactData): string {
   const d = (key: string) => (data[key] === undefined ? '' : String(data[key]))

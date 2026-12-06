@@ -15,7 +15,8 @@ The journal started as a diary: one member's words about one day. It is also whe
 
 ## Consequences
 
-- Facts are as good as what the model records: the guidelines ask for a fact for each value the member gives, and never invented values. Facts can't be edited on the pages yet (follow-ups).
+- Facts are as good as what the model records: the guidelines ask for a fact for each value the member gives, and never invented values. The entry form edits them too, from the registry's fields.
+- Facts that took the entry's day or its one person follow it when the entry changes (`followEntry` in `shared/facts.ts`), over MCP and in the form: a fact on the old day moves to the new one, and when an entry about one person becomes about another one person, facts about the first move to the second. A fact given another day, or about someone else, stays. The journal doesn't store whether a value was a default, so a fact deliberately given the entry's own day moves too.
 - A new fact type or facet is a code change, deliberately: the vocabulary stays small and the same for every client. Old facts of a removed type would still show (their type name), but no longer validate on update.
 - Lists over MCP return summaries (an excerpt instead of the body) by default: years of entries stay affordable to read.
 - Search still uses `LIKE` (now over facts too). SQLite FTS5 was left out: the test runner empties tables by deleting from each, which would corrupt FTS5's internal tables (follow-ups).

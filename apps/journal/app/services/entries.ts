@@ -1,5 +1,6 @@
 import { Exception } from '@adonisjs/core/exceptions'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import {
   linkFor,
   listPeople,
@@ -15,7 +16,7 @@ import Fact from '#models/fact'
 import type Thread from '#models/thread'
 import { visibleEntries, visibleThreads, viewerOf, type Viewer } from '#services/visibility'
 import { linksInBody, normaliseTags, type Facet, type Visibility } from '#shared/entries'
-import { checkFactData, describeFact, factType } from '#shared/facts'
+import { checkFactData, describeFact, factType, followEntry } from '#shared/facts'
 import type {
   EntryFilters,
   EntrySummary,
@@ -411,6 +412,7 @@ export async function updateEntry(
   const viewer = await viewerOf(actor)
   const entry = await findVisible(id, viewer)
   ownEntry(entry, actor, 'change')
+  const before = { day: entry.day, people: [...entry.people] }
   // Links added explicitly survive a new body; those from the old body go with it
   const fromOldBody = new Set(linksInBody(entry.body))
   const explicit =
@@ -439,6 +441,7 @@ export async function updateEntry(
   await db.transaction(async (trx) => {
     entry.useTransaction(trx)
     await entry.save()
+    if (!facts) await followFacts(entry, before, trx)
     if (facts) {
       await Fact.query({ client: trx }).where('entry_id', entry.id).delete()
       if (facts.length) {
@@ -450,6 +453,27 @@ export async function updateEntry(
     }
   })
   return entryView(entry, viewer)
+}
+
+/** The entry's facts that took its day or person, moved with it (followEntry) */
+async function followFacts(
+  entry: Entry,
+  before: { day: string; people: string[] },
+  trx: TransactionClientContract
+) {
+  if (before.day === entry.day && before.people.join() === entry.people.join()) return
+  const facts = await Fact.query({ client: trx }).where('entry_id', entry.id)
+  const moved = followEntry(
+    facts.map((f) => ({ fact: f, day: f.day, person: f.person })),
+    before,
+    entry
+  )
+  for (const { fact, day, person } of moved) {
+    if (fact.day === day && fact.person === person) continue
+    fact.merge({ day, person })
+    fact.useTransaction(trx)
+    await fact.save()
+  }
 }
 
 export async function deleteEntry(id: number, actor: Actor) {

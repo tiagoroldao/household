@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { checkFactData, describeFact, FACT_TYPES } from '#shared/facts'
+import { checkFactData, describeFact, FACT_TYPES, followEntry } from '#shared/facts'
 import { FACETS } from '#shared/entries'
 
 test.group('Fact rules', () => {
@@ -12,6 +12,27 @@ test.group('Fact rules', () => {
       problems: ['health.temperature.value is a number'],
     })
     assert.deepEqual(checkFactData('weather', {}), { problems: ['Unknown fact type "weather"'] })
+  })
+
+  test('moves facts that took the entry’s day or one person with it', ({ assert }) => {
+    const facts = [
+      { day: '2037-01-01', person: 'ana' },
+      { day: '2036-12-31', person: 'ana' },
+      { day: '2037-01-01', person: 'leo' },
+    ]
+    const before = { day: '2037-01-01', people: ['ana'] }
+    assert.deepEqual(followEntry(facts, before, { day: '2037-01-02', people: ['bea'] }), [
+      { day: '2037-01-02', person: 'bea' },
+      { day: '2036-12-31', person: 'bea' },
+      { day: '2037-01-02', person: 'leo' },
+    ])
+    // From one person to several (or none), who a fact is about stays
+    assert.deepEqual(
+      followEntry(facts, before, { day: '2037-01-01', people: ['ana', 'bea'] }).map(
+        (f) => f.person
+      ),
+      ['ana', 'ana', 'leo']
+    )
   })
 
   test('describes facts for reading', ({ assert }) => {

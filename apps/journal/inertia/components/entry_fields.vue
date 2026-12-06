@@ -3,10 +3,11 @@
  * The fields of an entry, for the new and edit pages. They sit inside an
  * Inertia `Form`, which reads them by name; the page passes its errors.
  */
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { EntryView, PersonOption, ThreadOption } from '@shared/views'
 import { FACETS, FACET_INFO, VISIBILITIES, VISIBILITY_LABELS } from '@shared/entries'
 import { localToday } from '~/lib/format'
+import FactFields from '~/components/fact_fields.vue'
 import Checkbox from '@household/ui/components/checkbox.vue'
 import Field from '@household/ui/components/field.vue'
 import Input from '@household/ui/components/input.vue'
@@ -41,6 +42,8 @@ const tags = ref(props.entry?.tags.join(', ') ?? '')
 const about = ref<Record<string, boolean>>(
   Object.fromEntries((props.entry?.people ?? []).map((id) => [id, true]))
 )
+// Who it is about now, in the hub's order: facts follow it (fact_fields.vue)
+const entryPeople = computed(() => props.people.filter((p) => about.value[p.id]).map((p) => p.id))
 const visibilityOptions = VISIBILITIES.map((v) => ({ value: v, label: VISIBILITY_LABELS[v] }))
 </script>
 
@@ -103,5 +106,12 @@ const visibilityOptions = VISIBILITIES.map((v) => ({ value: v, label: VISIBILITY
       </label>
       <p v-if="errors.people" class="text-sm text-destructive">{{ errors.people }}</p>
     </fieldset>
+    <FactFields
+      :facts="entry?.facts ?? []"
+      :people="people"
+      :day="day"
+      :entry-people="entryPeople"
+      :error="errors.facts"
+    />
   </div>
 </template>

@@ -3,6 +3,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import { memberSession } from '@household/kit/testing'
 import Entry from '#models/entry'
 import Thread from '#models/thread'
+import Fact from '#models/fact'
 
 test.group('Entry pages', (group) => {
   group.each.setup(() => testUtils.db().truncate())
@@ -120,6 +121,91 @@ test.group('Entry pages', (group) => {
       tags: ['new'],
       people: [],
     })
+  })
+
+  test('writes, changes and removes facts from the form', async ({ client, assert }) => {
+    const session = memberSession()
+    await client.post('/entries').withSession(session).withCsrfToken().form({
+      'day': '2037-03-10',
+      'body': 'Fever',
+      'facet': 'health',
+      'visibility': 'adults',
+      'people[]': 'person-3',
+      'facts[0][type]': 'health.temperature',
+      'facts[0][person]': 'person-3',
+      'facts[0][day]': '2037-03-10',
+      'facts[0][at]': '14:00',
+      'facts[0][data][value]': '38.6',
+      'facts[0][data][unit]': 'C',
+      'facts[0][data][method]': '',
+      'facts[1][type]': 'health.symptom',
+      'facts[1][person]': '',
+      'facts[1][day]': '2037-03-10',
+      'facts[1][data][name]': 'cough',
+    })
+    const entry = await Entry.firstOrFail()
+    const facts = await Fact.query().orderBy('id')
+    assert.deepEqual(
+      facts.map((f) => [f.type, f.person, f.at, f.data]),
+      [
+        ['health.temperature', 'person-3', '14:00', { value: 38.6, unit: 'C' }],
+        ['health.symptom', 'person-3', null, { name: 'cough' }],
+      ]
+    )
+
+    const edit = await client.get(`/entries/${entry.id}/edit`).withSession(session).withInertia()
+    assert.lengthOf(edit.inertiaProps.entry.facts, 2)
+
+    // The form sends the facts it still has: one changed, one removed
+    await client.put(`/entries/${entry.id}`).withSession(session).withCsrfToken().form({
+      'day': '2037-03-10',
+      'body': 'Fever',
+      'facet': 'health',
+      'visibility': 'adults',
+      'people[]': 'person-3',
+      'facts[0][type]': 'health.temperature',
+      'facts[0][person]': 'person-3',
+      'facts[0][day]': '2037-03-10',
+      'facts[0][data][value]': '37.9',
+      'facts[0][data][unit]': 'C',
+    })
+    const left = await Fact.all()
+    assert.deepEqual(
+      left.map((f) => f.data),
+      [{ value: 37.9, unit: 'C' }]
+    )
+
+    await client.put(`/entries/${entry.id}`).withSession(session).withCsrfToken().form({
+      day: '2037-03-10',
+      body: 'Fever',
+      facet: 'health',
+      visibility: 'adults',
+    })
+    assert.lengthOf(await Fact.all(), 0)
+  })
+
+  test('shows a fact the rules refuse as the form’s error, saving nothing', async ({
+    client,
+    assert,
+  }) => {
+    const response = await client
+      .post('/entries')
+      .withSession(memberSession())
+      .withCsrfToken()
+      .form({
+        'body': 'Fever',
+        'facet': 'health',
+        'visibility': 'private',
+        'facts[0][type]': 'health.temperature',
+        'facts[0][person]': 'person-3',
+        'facts[0][data][unit]': 'C',
+      })
+      .redirects(0)
+    response.assertStatus(302)
+    response.assertFlashMessage('inputErrorsBag', {
+      facts: ['facts[0]: health.temperature needs value'],
+    })
+    assert.lengthOf(await Entry.all(), 0)
   })
 
   test('deletes an entry', async ({ client, assert }) => {

@@ -14,6 +14,20 @@ export const entryValidator = vine.create({
   people: vine.array(vine.string().trim().minLength(1)).optional(),
   tags: vine.string().trim().maxLength(500).nullable().optional(),
   threadId: vine.number().withoutDecimals().positive().nullable().optional(),
+  // The form's facts, all of them: none sent means none left. Their data
+  // is checked against its type by the entries service.
+  facts: vine
+    .array(
+      vine.object({
+        type: vine.string().trim().minLength(1),
+        person: vine.string().trim().nullable().optional(),
+        day: isoDay().nullable().optional(),
+        at: vine.string().regex(TIME).nullable().optional(),
+        data: vine.record(vine.string().trim().nullable()).optional(),
+      })
+    )
+    .maxLength(50)
+    .optional(),
 })
 
 /** The filters of the entries page, from the query string */
