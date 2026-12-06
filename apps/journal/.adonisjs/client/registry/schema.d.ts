@@ -112,6 +112,84 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/entries_controller').default['destroy']>>>
     }
   }
+  'threads.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/threads'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/threads').threadFiltersValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'threads.create': {
+    methods: ["GET","HEAD"]
+    pattern: '/threads/new'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['create']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['create']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['create']>>>
+    }
+  }
+  'threads.store': {
+    methods: ["POST"]
+    pattern: '/threads'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/threads').threadValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/threads').threadValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'threads.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/threads/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['show']>>>
+    }
+  }
+  'threads.update': {
+    methods: ["PUT"]
+    pattern: '/threads/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/threads').threadStatusValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/threads').threadStatusValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'threads.destroy': {
+    methods: ["DELETE"]
+    pattern: '/threads/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['destroy']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/threads_controller').default['destroy']>>>
+    }
+  }
   'access_log.index': {
     methods: ["GET","HEAD"]
     pattern: '/access-log'

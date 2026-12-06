@@ -17,5 +17,8 @@ declare module '@adonisjs/inertia/types' {
     'errors/not_found': ExtractProps<(typeof import('../../inertia/pages/errors/not_found.vue'))['default']>
     'errors/server_error': ExtractProps<(typeof import('../../inertia/pages/errors/server_error.vue'))['default']>
     'errors/setup_needed': ExtractProps<(typeof import('../../inertia/pages/errors/setup_needed.vue'))['default']>
+    'threads/index': ExtractProps<(typeof import('../../inertia/pages/threads/index.vue'))['default']>
+    'threads/new': ExtractProps<(typeof import('../../inertia/pages/threads/new.vue'))['default']>
+    'threads/show': ExtractProps<(typeof import('../../inertia/pages/threads/show.vue'))['default']>
   }
 }

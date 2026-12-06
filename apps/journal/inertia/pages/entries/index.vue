@@ -1,10 +1,11 @@
 <script setup lang="ts">
-/** The entries the member may see, by day, newest first; filter by tag or person */
+/** The entries the member may see, by day, newest first; filter by facet, tag or person */
 import { computed, ref, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { Link } from '@adonisjs/inertia/vue'
-import { Lock, Plus } from '@lucide/vue'
+import { Layers, Lock, Plus, Users } from '@lucide/vue'
 import type { EntryFilters, EntryView, PersonOption, TagCount } from '@shared/views'
+import { FACETS, FACET_INFO } from '@shared/entries'
 import { urlFor } from '~/client'
 import { formatDay } from '~/lib/format'
 import AppLayout from '~/layouts/app.vue'
@@ -28,9 +29,11 @@ const props = defineProps<{
 
 const tag = ref<string | number | boolean | null>(props.filters.tag ?? null)
 const person = ref<string | number | boolean | null>(props.filters.person ?? null)
+const facet = ref<string | number | boolean | null>(props.filters.facet ?? null)
 
-watch([tag, person], () => {
+watch([tag, person, facet], () => {
   const query: Record<string, string> = {}
+  if (facet.value) query.facet = String(facet.value)
   if (tag.value) query.tag = String(tag.value)
   if (person.value) query.person = String(person.value)
   router.get(urlFor('entries.index'), query, { preserveState: true, replace: true })
@@ -46,7 +49,9 @@ const days = computed(() => {
   return groups
 })
 
-const filtered = computed(() => Boolean(props.filters.tag || props.filters.person))
+const filtered = computed(() =>
+  Boolean(props.filters.tag || props.filters.person || props.filters.facet)
+)
 
 function excerpt(body: string) {
   const text = body.replace(/\s+/g, ' ').trim()
@@ -60,7 +65,14 @@ function excerpt(body: string) {
       <Button :as="Link" :href="urlFor('entries.create')"><Plus /> New</Button>
     </template>
 
-    <div v-if="tags.length || people.length" class="mb-2 grid grid-cols-2 gap-2">
+    <div class="mb-2 grid grid-cols-2 gap-2">
+      <Select
+        v-model="facet"
+        aria-label="Facet"
+        placeholder="Every facet"
+        class="col-span-2"
+        :options="FACETS.map((f) => ({ value: f, label: FACET_INFO[f].label }))"
+      />
       <Select
         v-model="tag"
         aria-label="Tag"
@@ -100,12 +112,23 @@ function excerpt(body: string) {
                 class="size-4 shrink-0 text-muted-foreground"
                 aria-label="Private"
               />
+              <Users
+                v-else-if="e.visibility === 'adults'"
+                class="size-4 shrink-0 text-muted-foreground"
+                aria-label="Adults"
+              />
             </div>
             <p v-if="e.title" class="truncate text-sm text-muted-foreground">
               {{ excerpt(e.body) }}
             </p>
             <div class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+              <span v-if="e.at">{{ e.at }} ·</span>
               <span>{{ e.names[e.author] }}</span>
+              <Badge v-if="e.facet !== 'other'" variant="secondary">{{
+                FACET_INFO[e.facet].label
+              }}</Badge>
+              <Badge v-if="e.thread" variant="outline"><Layers /> {{ e.thread.title }}</Badge>
+              <Badge v-for="f in e.facts" :key="f.id" variant="info">{{ f.text }}</Badge>
               <Badge v-for="t in e.tags" :key="t" variant="outline">{{ t }}</Badge>
             </div>
           </div>

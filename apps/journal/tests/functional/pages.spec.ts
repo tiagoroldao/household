@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { memberSession } from '@household/kit/testing'
 import Entry from '#models/entry'
+import Thread from '#models/thread'
 
 test.group('Entry pages', (group) => {
   group.each.setup(() => testUtils.db().truncate())
@@ -65,6 +66,7 @@ test.group('Entry pages', (group) => {
         day: '2037-06-01',
         title: '',
         body: 'Line one\nLine two hh://basket/trip/3',
+        facet: 'school',
         visibility: 'household',
         tags: 'Holiday, #kids  kids',
         people: ['person-3'],
@@ -104,11 +106,13 @@ test.group('Entry pages', (group) => {
 
   test('edits an entry: the form replaces people and tags', async ({ client, assert }) => {
     const entry = await make({ tags: ['old'], people: ['person-3'] })
-    await client
-      .put(`/entries/${entry.id}`)
-      .withSession(memberSession())
-      .withCsrfToken()
-      .form({ day: '2037-01-02', body: 'Changed', visibility: 'private', tags: 'new' })
+    await client.put(`/entries/${entry.id}`).withSession(memberSession()).withCsrfToken().form({
+      day: '2037-01-02',
+      body: 'Changed',
+      facet: 'home',
+      visibility: 'private',
+      tags: 'new',
+    })
     await entry.refresh()
     assert.containSubset(entry.serialize(), {
       day: '2037-01-02',
@@ -122,5 +126,70 @@ test.group('Entry pages', (group) => {
     const entry = await make({})
     await client.delete(`/entries/${entry.id}`).withSession(memberSession()).withCsrfToken()
     assert.isNull(await Entry.find(entry.id))
+  })
+})
+
+test.group('Thread pages', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  test('opens a thread, adds an entry in it, closes it', async ({ client, assert }) => {
+    const session = memberSession()
+    const opened = await client
+      .post('/threads')
+      .withSession(session)
+      .withCsrfToken()
+      .json({
+        title: 'Fever',
+        facet: 'health',
+        visibility: 'adults',
+        people: ['person-3'],
+        startDay: '2037-03-10',
+      })
+      .redirects(0)
+    opened.assertStatus(302)
+    const thread = await Thread.firstOrFail()
+
+    const form = await client
+      .get('/entries/new')
+      .qs({ thread: thread.id })
+      .withSession(session)
+      .withInertia()
+    assert.equal(form.inertiaProps.threadId, thread.id)
+    assert.deepEqual(form.inertiaProps.threads, [{ id: thread.id, title: 'Fever' }])
+
+    await client
+      .post('/entries')
+      .withSession(session)
+      .withCsrfToken()
+      .json({
+        day: '2037-03-11',
+        at: '08:30',
+        body: 'Still hot',
+        facet: 'health',
+        visibility: 'adults',
+        threadId: thread.id,
+      })
+      .redirects(0)
+
+    const shown = await client.get(`/threads/${thread.id}`).withSession(session).withInertia()
+    assert.containSubset(shown.inertiaProps.thread, {
+      title: 'Fever',
+      entryCount: 1,
+      entries: [{ body: 'Still hot', at: '08:30' }],
+    })
+    assert.isTrue(shown.inertiaProps.mine)
+
+    await client
+      .put(`/threads/${thread.id}`)
+      .withSession(session)
+      .withCsrfToken()
+      .json({ status: 'closed' })
+      .redirects(0)
+    await thread.refresh()
+    assert.equal(thread.status, 'closed')
+    assert.equal(thread.endDay, '2037-03-11')
+
+    const listed = await client.get('/threads').withSession(session).withInertia()
+    assert.lengthOf(listed.inertiaProps.threads, 1)
   })
 })

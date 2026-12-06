@@ -9,5 +9,6 @@ export default {
     people: { tsType: 'string[]', decorators: [{ name: '@column' }] },
     tags: { tsType: 'string[]', decorators: [{ name: '@column' }] },
     links: { tsType: 'string[]', decorators: [{ name: '@column' }] },
+    data: { tsType: 'Record<string, string | number>', decorators: [{ name: '@column' }] },
   },
 } satisfies SchemaRules

@@ -8,16 +8,7 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class AccessLogSchema extends BaseModel {
-  static $columns = [
-    'actorSub',
-    'args',
-    'clientId',
-    'createdAt',
-    'id',
-    'personId',
-    'tool',
-    'write',
-  ] as const
+  static $columns = ['actorSub', 'args', 'clientId', 'createdAt', 'id', 'personId', 'tool', 'write'] as const
   $columns = AccessLogSchema.$columns
   @column()
   declare actorSub: string
@@ -38,20 +29,10 @@ export class AccessLogSchema extends BaseModel {
 }
 
 export class EntrySchema extends BaseModel {
-  static $columns = [
-    'author',
-    'body',
-    'createdAt',
-    'day',
-    'id',
-    'links',
-    'people',
-    'tags',
-    'title',
-    'updatedAt',
-    'visibility',
-  ] as const
+  static $columns = ['at', 'author', 'body', 'createdAt', 'day', 'extractedTo', 'facet', 'id', 'links', 'people', 'tags', 'threadId', 'title', 'updatedAt', 'visibility'] as const
   $columns = EntrySchema.$columns
+  @column()
+  declare at: string | null
   @column()
   declare author: string
   @column()
@@ -60,6 +41,10 @@ export class EntrySchema extends BaseModel {
   declare createdAt: DateTime
   @column()
   declare day: string
+  @column()
+  declare extractedTo: string | null
+  @column()
+  declare facet: string
   @column({ isPrimary: true })
   declare id: number
   @column()
@@ -69,7 +54,59 @@ export class EntrySchema extends BaseModel {
   @column()
   declare tags: string[]
   @column()
+  declare threadId: number | null
+  @column()
   declare title: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare visibility: string
+}
+
+export class FactSchema extends BaseModel {
+  static $columns = ['at', 'data', 'day', 'entryId', 'id', 'person', 'type'] as const
+  $columns = FactSchema.$columns
+  @column()
+  declare at: string | null
+  @column()
+  declare data: Record<string, string | number>
+  @column()
+  declare day: string
+  @column()
+  declare entryId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare person: string | null
+  @column()
+  declare type: string
+}
+
+export class ThreadSchema extends BaseModel {
+  static $columns = ['createdAt', 'createdBy', 'endDay', 'extractedTo', 'facet', 'id', 'notes', 'people', 'startDay', 'status', 'title', 'updatedAt', 'visibility'] as const
+  $columns = ThreadSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdBy: string
+  @column()
+  declare endDay: string | null
+  @column()
+  declare extractedTo: string | null
+  @column()
+  declare facet: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare people: string[]
+  @column()
+  declare startDay: string
+  @column()
+  declare status: string
+  @column()
+  declare title: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column()

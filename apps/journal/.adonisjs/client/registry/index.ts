@@ -56,6 +56,42 @@ const routes = {
     tokens: [[0,"entries"],[1,"id"]],
     types: placeholder as Registry['entries.destroy']['types'],
   },
+  'threads.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/threads',
+    tokens: [[0,"threads"]],
+    types: placeholder as Registry['threads.index']['types'],
+  },
+  'threads.create': {
+    methods: ["GET","HEAD"],
+    pattern: '/threads/new',
+    tokens: [[0,"threads"],[0,"new"]],
+    types: placeholder as Registry['threads.create']['types'],
+  },
+  'threads.store': {
+    methods: ["POST"],
+    pattern: '/threads',
+    tokens: [[0,"threads"]],
+    types: placeholder as Registry['threads.store']['types'],
+  },
+  'threads.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/threads/:id',
+    tokens: [[0,"threads"],[1,"id"]],
+    types: placeholder as Registry['threads.show']['types'],
+  },
+  'threads.update': {
+    methods: ["PUT"],
+    pattern: '/threads/:id',
+    tokens: [[0,"threads"],[1,"id"]],
+    types: placeholder as Registry['threads.update']['types'],
+  },
+  'threads.destroy': {
+    methods: ["DELETE"],
+    pattern: '/threads/:id',
+    tokens: [[0,"threads"],[1,"id"]],
+    types: placeholder as Registry['threads.destroy']['types'],
+  },
   'access_log.index': {
     methods: ["GET","HEAD"],
     pattern: '/access-log',

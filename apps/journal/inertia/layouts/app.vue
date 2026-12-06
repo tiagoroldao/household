@@ -20,6 +20,7 @@ const navClass = 'text-muted-foreground hover:text-foreground aria-[current=page
       </a>
       <nav v-if="page.props.member" class="flex items-center gap-3 text-sm">
         <NavLink route="entries.index" exact :class="navClass">Entries</NavLink>
+        <NavLink route="threads.index" :class="navClass">Threads</NavLink>
         <NavLink route="access_log.index" :class="navClass">Access log</NavLink>
       </nav>
       <a

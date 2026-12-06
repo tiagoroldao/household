@@ -14,6 +14,7 @@ test.group('Entries over MCP', (group) => {
   }) => {
     const token = await accessToken()
     const written = await callTool(client, token, 'write_entry', {
+      facet: 'other',
       day: '2037-05-02',
       body: 'Market with Ana, receipt at hh://basket/trip/12.',
       people: ['person-3'],
@@ -36,11 +37,13 @@ test.group('Entries over MCP', (group) => {
   test('refuses unknown people and links that are not hh://', async ({ client, assert }) => {
     const token = await accessToken()
     const person = await callTool(client, token, 'write_entry', {
+      facet: 'other',
       body: 'Hi',
       people: ['nobody'],
     })
     assert.include(person.text, 'Unknown person id: nobody')
     const link = await callTool(client, token, 'write_entry', {
+      facet: 'other',
       body: 'Hi',
       links: ['hh://not a link'],
     })
@@ -49,7 +52,10 @@ test.group('Entries over MCP', (group) => {
   })
 
   test('defaults the day to today', async ({ client, assert }) => {
-    const written = await callTool(client, await accessToken(), 'write_entry', { body: 'Now' })
+    const written = await callTool(client, await accessToken(), 'write_entry', {
+      facet: 'other',
+      body: 'Now',
+    })
     assert.match(written.data.day, /^\d{4}-\d{2}-\d{2}$/)
   })
 
@@ -59,6 +65,7 @@ test.group('Entries over MCP', (group) => {
   }) => {
     const token = await accessToken()
     const written = await callTool(client, token, 'write_entry', {
+      facet: 'other',
       day: '2037-05-02',
       title: 'Walk',
       body: 'See hh://basket/trip/1',
@@ -93,14 +100,15 @@ test.group('Entries over MCP', (group) => {
     assert,
   }) => {
     const token = await accessToken()
-    const write = (input: object) => callTool(client, token, 'write_entry', input)
+    const write = (input: object) =>
+      callTool(client, token, 'write_entry', { facet: 'other', ...input })
     await write({ day: '2037-01-01', body: 'One', tags: ['a'] })
     await write({ day: '2037-01-03', body: 'Three', people: ['person-3'], visibility: 'household' })
     await write({ day: '2037-01-02', body: 'Two', tags: ['a'], people: ['person-3'] })
 
     const bodies = async (args: object) => {
       const { data } = await callTool(client, token, 'list_entries', args)
-      return data.map((e: any) => e.body)
+      return data.map((e: any) => e.excerpt)
     }
 
     assert.deepEqual(await bodies({}), ['Three', 'Two', 'One'])
@@ -112,7 +120,8 @@ test.group('Entries over MCP', (group) => {
 
   test('searches title, body and tags; every word must appear', async ({ client, assert }) => {
     const token = await accessToken()
-    const write = (input: object) => callTool(client, token, 'write_entry', input)
+    const write = (input: object) =>
+      callTool(client, token, 'write_entry', { facet: 'other', ...input })
     await write({ day: '2037-01-01', title: 'Beach day', body: 'Sun and sand' })
     await write({ day: '2037-01-02', body: 'Rain all day', tags: ['beach'] })
     await write({ day: '2037-01-03', body: '100% tired' })
@@ -131,8 +140,8 @@ test.group('Entries over MCP', (group) => {
 
   test('lists tags, most used first', async ({ client, assert }) => {
     const token = await accessToken()
-    await callTool(client, token, 'write_entry', { body: 'x', tags: ['b', 'a'] })
-    await callTool(client, token, 'write_entry', { body: 'y', tags: ['b'] })
+    await callTool(client, token, 'write_entry', { facet: 'other', body: 'x', tags: ['b', 'a'] })
+    await callTool(client, token, 'write_entry', { facet: 'other', body: 'y', tags: ['b'] })
     const tags = await callTool(client, token, 'list_tags')
     assert.deepEqual(tags.data, [
       { tag: 'b', count: 2 },
@@ -142,7 +151,10 @@ test.group('Entries over MCP', (group) => {
 
   test('gets and deletes an entry', async ({ client, assert }) => {
     const token = await accessToken()
-    const written = await callTool(client, token, 'write_entry', { body: 'Gone soon' })
+    const written = await callTool(client, token, 'write_entry', {
+      facet: 'other',
+      body: 'Gone soon',
+    })
     const got = await callTool(client, token, 'get_entry', { id: written.data.id })
     assert.equal(got.data.body, 'Gone soon')
     const deleted = await callTool(client, token, 'delete_entry', { id: written.data.id })
@@ -152,7 +164,7 @@ test.group('Entries over MCP', (group) => {
 
   test('refuses writing for a token without a person', async ({ client, assert }) => {
     const token = await accessToken({ person: null })
-    const refused = await callTool(client, token, 'write_entry', { body: 'Whose?' })
+    const refused = await callTool(client, token, 'write_entry', { facet: 'other', body: 'Whose?' })
     assert.isTrue(refused.isError)
     assert.lengthOf(await Entry.all(), 0)
   })

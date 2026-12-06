@@ -52,15 +52,23 @@ test.group('Household standard', (group) => {
       'get_entry',
       'search_entries',
       'list_tags',
+      'list_facets',
+      'list_fact_types',
+      'list_threads',
+      'get_thread',
+      'export_entries',
     ])
-    const refused = await callTool(client, token, 'write_entry', { body: 'Nope' })
+    const refused = await callTool(client, token, 'write_entry', { facet: 'other', body: 'Nope' })
     assert.isTrue(refused.isError)
     assert.lengthOf(await Entry.all(), 0)
   })
 
   test('takes a personal token, in the header or the path', async ({ client, assert }) => {
     const token = personalToken()
-    const added = await callTool(client, token, 'write_entry', { body: 'A quiet day.' })
+    const added = await callTool(client, token, 'write_entry', {
+      facet: 'other',
+      body: 'A quiet day.',
+    })
     assert.equal(added.data.uri, `hh://journal/entry/${added.data.id}`)
     assert.equal(added.data.author, 'person-1')
 
@@ -74,6 +82,7 @@ test.group('Household standard', (group) => {
   test('summarises its links, as an endpoint and as MCP resources', async ({ client, assert }) => {
     const token = await accessToken()
     const added = await callTool(client, token, 'write_entry', {
+      facet: 'other',
       day: '2037-03-01',
       title: 'Bread',
       body: 'Baked sourdough.\nIt rose.',

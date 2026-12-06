@@ -6,4 +6,5 @@
 export const controllers = {
   AccessLog: () => import('#controllers/access_log_controller'),
   Entries: () => import('#controllers/entries_controller'),
+  Threads: () => import('#controllers/threads_controller'),
 }

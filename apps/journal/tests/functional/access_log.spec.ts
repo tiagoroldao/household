@@ -14,6 +14,7 @@ test.group('Access log', (group) => {
   }) => {
     const token = await accessToken({ clientId: 'claude-ai' })
     const written = await callTool(client, token, 'write_entry', {
+      facet: 'other',
       day: '2037-04-01',
       title: 'Dear diary',
       body: 'Something only I know',
@@ -38,6 +39,7 @@ test.group('Access log', (group) => {
     })
     const args = JSON.parse(calls[0].args)
     assert.deepEqual(args, {
+      facet: 'other',
       day: '2037-04-01',
       title: '(10 characters)',
       body: '(21 characters)',

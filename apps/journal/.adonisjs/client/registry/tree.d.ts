@@ -12,6 +12,14 @@ export interface ApiDefinition {
     update: typeof routes['entries.update']
     destroy: typeof routes['entries.destroy']
   }
+  threads: {
+    index: typeof routes['threads.index']
+    create: typeof routes['threads.create']
+    store: typeof routes['threads.store']
+    show: typeof routes['threads.show']
+    update: typeof routes['threads.update']
+    destroy: typeof routes['threads.destroy']
+  }
   accessLog: {
     index: typeof routes['access_log.index']
   }

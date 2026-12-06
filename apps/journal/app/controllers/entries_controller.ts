@@ -9,16 +9,32 @@ import {
   updateEntry,
   writeEntry,
 } from '#services/entries'
+import { listThreads } from '#services/threads'
 import { entryFiltersValidator, entryValidator } from '#validators/entries'
 import { parseTags } from '#shared/entries'
+import type { Actor } from '@household/kit'
+import type { EntryView } from '#shared/views'
+
+/** Threads an entry may join: the open ones, and its own even when closed */
+async function threadOptions(actor: Actor, entry?: EntryView) {
+  const open = await listThreads(actor, { status: 'open' })
+  const own = entry?.thread
+  const options = open.map((t) => ({ id: t.id, title: t.title }))
+  if (own && !open.some((t) => t.id === own.id)) options.push({ id: own.id, title: own.title })
+  return options
+}
 
 /** The journal's pages; who may see what is decided in the entries service */
 export default class EntriesController {
   async index({ inertia, request, actor }: HttpContext) {
-    const { tag, person } = await request.validateUsing(entryFiltersValidator, {
+    const { tag, person, facet } = await request.validateUsing(entryFiltersValidator, {
       data: request.qs(),
     })
-    const filters = { tag: tag ?? undefined, person: person ?? undefined }
+    const filters = {
+      tag: tag ?? undefined,
+      person: person ?? undefined,
+      facet: facet ?? undefined,
+    }
     return inertia.render('entries/index', {
       entries: await listEntries(actor!, filters, 200),
       filters,
@@ -27,8 +43,13 @@ export default class EntriesController {
     })
   }
 
-  async create({ inertia }: HttpContext) {
-    return inertia.render('entries/new', { people: await peopleOptions() })
+  async create({ inertia, request, actor }: HttpContext) {
+    const threadId = Number(request.qs().thread) || null
+    return inertia.render('entries/new', {
+      people: await peopleOptions(),
+      threads: await threadOptions(actor!),
+      threadId,
+    })
   }
 
   async store({ request, response, session, actor }: HttpContext) {
@@ -44,9 +65,11 @@ export default class EntriesController {
   }
 
   async edit({ inertia, params, actor }: HttpContext) {
+    const entry = await getEntry(Number(params.id), actor!)
     return inertia.render('entries/edit', {
-      entry: await getEntry(Number(params.id), actor!),
+      entry,
       people: await peopleOptions(),
+      threads: await threadOptions(actor!, entry),
     })
   }
 

@@ -4,8 +4,8 @@
  * Inertia `Form`, which reads them by name; the page passes its errors.
  */
 import { ref } from 'vue'
-import type { EntryView, PersonOption } from '@shared/views'
-import { VISIBILITIES, VISIBILITY_LABELS } from '@shared/entries'
+import type { EntryView, PersonOption, ThreadOption } from '@shared/views'
+import { FACETS, FACET_INFO, VISIBILITIES, VISIBILITY_LABELS } from '@shared/entries'
 import { localToday } from '~/lib/format'
 import Checkbox from '@household/ui/components/checkbox.vue'
 import Field from '@household/ui/components/field.vue'
@@ -16,10 +16,24 @@ import Textarea from '@household/ui/components/textarea.vue'
 const props = defineProps<{
   entry?: EntryView
   people: PersonOption[]
+  threads: ThreadOption[]
+  /** The thread a new entry starts in (from "Add an entry" on a thread) */
+  threadId?: number | null
   errors: Partial<Record<string, string>>
 }>()
 
 const day = ref(props.entry?.day ?? localToday())
+const at = ref(props.entry?.at ?? '')
+const facet = ref<string | number | boolean | null>(props.entry?.facet ?? 'other')
+// A native select can't submit null: '' is "no thread", and arrives as null
+const thread = ref<string | number | boolean | null>(
+  props.entry?.thread?.id ?? props.threadId ?? ''
+)
+const facetOptions = FACETS.map((f) => ({ value: f, label: FACET_INFO[f].label }))
+const threadOptions = [
+  { value: '', label: 'No thread' },
+  ...props.threads.map((t) => ({ value: t.id, label: t.title })),
+]
 const title = ref(props.entry?.title ?? '')
 const body = ref(props.entry?.body ?? '')
 const visibility = ref<string | number | boolean | null>(props.entry?.visibility ?? 'private')
@@ -32,9 +46,21 @@ const visibilityOptions = VISIBILITIES.map((v) => ({ value: v, label: VISIBILITY
 
 <template>
   <div class="grid gap-4">
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid grid-cols-2 gap-4">
       <Field label="Day" for="day" :error="errors.day">
         <Input id="day" v-model="day" name="day" type="date" :aria-invalid="!!errors.day" />
+      </Field>
+      <Field label="Time" for="at" :error="errors.at" hint="Optional">
+        <Input id="at" v-model="at" name="at" type="time" :aria-invalid="!!errors.at" />
+      </Field>
+      <Field label="About" for="facet" :error="errors.facet">
+        <Select
+          id="facet"
+          v-model="facet"
+          name="facet"
+          :options="facetOptions"
+          :aria-invalid="!!errors.facet"
+        />
       </Field>
       <Field label="Who sees it" for="visibility" :error="errors.visibility">
         <Select
@@ -46,6 +72,15 @@ const visibilityOptions = VISIBILITIES.map((v) => ({ value: v, label: VISIBILITY
         />
       </Field>
     </div>
+    <Field v-if="threads.length" label="Thread" for="threadId" :error="errors.threadId">
+      <Select
+        id="threadId"
+        v-model="thread"
+        name="threadId"
+        :options="threadOptions"
+        :aria-invalid="!!errors.threadId"
+      />
+    </Field>
     <Field label="Title" for="title" :error="errors.title" hint="Optional">
       <Input id="title" v-model="title" name="title" :aria-invalid="!!errors.title" />
     </Field>
@@ -61,7 +96,7 @@ const visibilityOptions = VISIBILITIES.map((v) => ({ value: v, label: VISIBILITY
       <Input id="tags" v-model="tags" name="tags" :aria-invalid="!!errors.tags" />
     </Field>
     <fieldset v-if="people.length" class="grid gap-2">
-      <legend class="mb-1.5 text-sm font-medium">About</legend>
+      <legend class="mb-1.5 text-sm font-medium">People</legend>
       <label v-for="p in people" :key="p.id" class="flex items-center gap-2 text-sm">
         <Checkbox v-model="about[p.id]" name="people[]" :value="p.id" />
         {{ p.name }}

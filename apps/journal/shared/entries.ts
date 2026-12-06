@@ -1,15 +1,57 @@
 /**
  * Entry rules both the server and the pages need (GLOSSARY.md): who may
- * see an entry, how tags are written, and the hh:// links in a body.
+ * see an entry or a thread, the facets of life, how tags and times are
+ * written, and the hh:// links in a body.
  */
 
-export const VISIBILITIES = ['private', 'household'] as const
+export const VISIBILITIES = ['private', 'adults', 'household'] as const
 export type Visibility = (typeof VISIBILITIES)[number]
 
 export const VISIBILITY_LABELS: Record<Visibility, string> = {
   private: 'Private: only me',
+  adults: "Adults: members who aren't children",
   household: 'Household: every member',
 }
+
+/**
+ * The facets of life an entry can be about: one per entry, from this list
+ * only, so "everything about health" is one query and a facet can become
+ * an app of its own (docs/adr/0001-facets-facts-threads.md). Tags stay
+ * free for the rest.
+ */
+export const FACETS = [
+  'health',
+  'milestones',
+  'school',
+  'home',
+  'travel',
+  'work',
+  'money',
+  'social',
+  'other',
+] as const
+export type Facet = (typeof FACETS)[number]
+
+export const FACET_INFO: Record<Facet, { label: string; description: string }> = {
+  health: {
+    label: 'Health',
+    description: 'Illness, symptoms, medication given, injuries, doctor visits, vaccines, growth',
+  },
+  milestones: {
+    label: 'Milestones',
+    description: "Firsts and turning points: a child's first steps or words, a lost tooth, a move",
+  },
+  school: { label: 'School', description: 'School and learning: meetings, results, events' },
+  home: { label: 'Home', description: 'The house and its things: repairs, changes, appliances' },
+  travel: { label: 'Travel', description: 'Trips, holidays and outings' },
+  work: { label: 'Work', description: "Members' work and careers" },
+  money: { label: 'Money', description: 'Big purchases, contracts, financial decisions' },
+  social: { label: 'Social', description: 'Family and friends: visits, celebrations, news' },
+  other: { label: 'Other', description: 'Anything else: daily life, thoughts, the day itself' },
+}
+
+/** A time of day, HH:MM (24 hours), in the member's own time zone */
+export const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 
 /** Tags are lowercase, trimmed, without a leading #, each once */
 export function normaliseTags(tags: string[]): string[] {

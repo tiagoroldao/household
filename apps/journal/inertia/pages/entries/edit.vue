@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form } from '@adonisjs/inertia/vue'
-import type { EntryView, PersonOption } from '@shared/views'
+import type { EntryView, PersonOption, ThreadOption } from '@shared/views'
 import { urlFor } from '~/client'
 import AppLayout from '~/layouts/app.vue'
 import Page from '~/components/page.vue'
@@ -9,7 +9,7 @@ import Button from '@household/ui/components/button.vue'
 
 defineOptions({ layout: AppLayout })
 
-defineProps<{ entry: EntryView; people: PersonOption[] }>()
+defineProps<{ entry: EntryView; people: PersonOption[]; threads: ThreadOption[] }>()
 </script>
 
 <template>
@@ -20,7 +20,7 @@ defineProps<{ entry: EntryView; people: PersonOption[] }>()
       :params="{ id: entry.id }"
       class="grid gap-6"
     >
-      <EntryFields :entry="entry" :people="people" :errors="errors" />
+      <EntryFields :entry="entry" :people="people" :threads="threads" :errors="errors" />
       <Button type="submit" class="w-fit" :disabled="processing">Save</Button>
     </Form>
   </Page>
