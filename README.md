@@ -95,6 +95,8 @@ Docker Compose runs the hub and the apps; Caddy in front gets their HTTPS certif
 
 ```sh
 cp deploy/household.env.example .env    # hostnames, keys, and which Caddy (below)
+# The services run as uid 1000; Docker would make missing folders root's
+mkdir -p data/hub data/basket data/journal data/chores && chown -R 1000:1000 data
 docker compose up -d --build
 ```
 
