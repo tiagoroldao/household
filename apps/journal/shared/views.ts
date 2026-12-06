@@ -101,7 +101,7 @@ export type FacetView = { facet: Facet; label: string; description: string }
 
 export type TagCount = { tag: string; count: number }
 
-export type PersonOption = { id: string; name: string }
+export type PersonOption = { id: string; name: string; isChild: boolean }
 
 /** A thread an entry may join, for the entry form */
 export type ThreadOption = { id: number; title: string }

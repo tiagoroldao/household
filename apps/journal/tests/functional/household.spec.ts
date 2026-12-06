@@ -52,6 +52,7 @@ test.group('Household standard', (group) => {
       'get_entry',
       'search_entries',
       'list_tags',
+      'list_people',
       'list_facets',
       'list_fact_types',
       'list_threads',

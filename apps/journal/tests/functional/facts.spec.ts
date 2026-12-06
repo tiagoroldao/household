@@ -142,6 +142,8 @@ test.group('Facets and facts', (group) => {
 
   test('describes facets and fact types for the model', async ({ client, assert }) => {
     const token = await accessToken()
+    const people = await callTool(client, token, 'list_people')
+    assert.deepInclude(people.data, { id: 'person-3', name: 'Child', isChild: true })
     const facets = await callTool(client, token, 'list_facets')
     assert.includeDeepMembers(
       facets.data.map((f: any) => f.facet),

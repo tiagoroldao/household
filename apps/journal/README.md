@@ -45,6 +45,7 @@ UI: the shared components in `@household/ui/components/*` and the colour tokens 
 
 | Tool              | Kind               | What it does                                                                                                                                                                                           |
 | ----------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `list_people`     | read               | The household's people and their ids (children marked)                                                                                                                                                 |
 | `list_facets`     | read               | The facets, with what each covers                                                                                                                                                                      |
 | `list_fact_types` | read               | The fact types and their fields, optionally for one facet                                                                                                                                              |
 | `list_entries`    | read               | Entries the member may see, newest first, as summaries (or `detail: full`); filter by `from`/`to`, `facet`, `person`, `tag`, `threadId`, `factType` (or a prefix: `health`), `visibility`, `extracted` |

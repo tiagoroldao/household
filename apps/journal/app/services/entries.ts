@@ -277,7 +277,7 @@ export async function listTags(actor: Actor): Promise<TagCount[]> {
 /** The household's people, for choosing who an entry is about */
 export async function peopleOptions(): Promise<PersonOption[]> {
   const people = await listPeople()
-  return people.map((p) => ({ id: p.id, name: p.name }))
+  return people.map((p) => ({ id: p.id, name: p.name, isChild: p.isChild }))
 }
 
 export async function checkPeople(ids: string[]) {

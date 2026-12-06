@@ -9,6 +9,7 @@ import {
   getEntry,
   listEntries,
   listTags,
+  peopleOptions,
   searchEntries,
   updateEntry,
   writeEntry,
@@ -44,7 +45,7 @@ const facet = z
   )
 const people = z
   .array(z.string().min(1))
-  .describe("Person ids (the hub's) of the people the entry is about")
+  .describe('Person ids (from list_people) of the people the entry is about')
 const tags = z.array(z.string().min(1)).describe('Short tags, e.g. ["holiday", "school"]')
 const links = z
   .array(z.string().startsWith('hh://'))
@@ -90,6 +91,17 @@ function factTypeViews(only?: string) {
 }
 
 export function registerTools(server: McpServer, actor: Actor) {
+  server.registerTool(
+    'list_people',
+    {
+      description:
+        "The household's people (children included), with the ids to use in `people`, a fact's `person` and filters. Never guess an id from a name: when it isn't clear who something is about, ask.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true },
+    },
+    handler(() => peopleOptions())
+  )
+
   server.registerTool(
     'list_facets',
     {

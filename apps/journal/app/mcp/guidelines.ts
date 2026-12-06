@@ -31,7 +31,7 @@ export const GUIDELINES = `# Journal guidelines
 
 ## Days, times, people and links
 - \`day\` is the member's day (YYYY-MM-DD in their time zone), not the server's: pass it whenever you know it, especially around midnight. "Yesterday" means their yesterday. \`at\` is their time, HH:MM, when it matters (a dose, a reading).
-- \`people\` are the hub's person ids of the people the entry is about (the hub's \`list_people\`); results give their names in \`names\`. A fact about a person names them in \`person\`; it can be left out when the entry is about one person.
+- \`people\` are the hub's person ids of the people the entry is about (list_people; never guess one from a name); results give their names in \`names\`. A fact about a person names them in \`person\`; it can be left out when the entry is about one person.
 - Links to other apps' records (\`hh://<app>/<type>/<id>\`) can go in the body or in \`links\`; both are kept as the entry's links.
 - Lists give summaries (an excerpt of the body); get_entry or get_thread for the full text.
 `
