@@ -1,33 +1,19 @@
-# The hub and the apps behind Caddy (HTTPS). Settings: .env (from
-# deploy/household.env.example). Data: ./data/<service>, back it up.
+# The hub and the apps. Settings: .env (from deploy/household.env.example).
+# Data: ./data/<service>, back it up. In front of them, one of:
+# - compose.caddy.yaml: a Caddy of their own on ports 80 and 443 (a server
+#   with nothing else on it);
+# - compose.shared-proxy.yaml: a Caddy the server shares with other
+#   projects (deploy/edge), the services on loopback ports.
+# .env's COMPOSE_FILE picks one.
 
 x-app: &app
   restart: unless-stopped
-  depends_on: [caddy]
 
 x-household: &household
   TZ: ${TZ:-UTC}
   HUB_URL: https://${HUB_HOST:?set HUB_HOST in .env}
 
 services:
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    ports: ['80:80', '443:443']
-    environment:
-      HUB_HOST: ${HUB_HOST}
-      BASKET_HOST: ${BASKET_HOST}
-      JOURNAL_HOST: ${JOURNAL_HOST}
-      CHORES_HOST: ${CHORES_HOST}
-    volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./data/caddy:/data
-    networks:
-      default:
-        # Services reach each other by their public names, through Caddy,
-        # so issuer, JWKS and manifests use the same URLs everywhere
-        aliases: ['${HUB_HOST}', '${BASKET_HOST}', '${JOURNAL_HOST}', '${CHORES_HOST}']
-
   hub:
     <<: *app
     build: { context: ., args: { APP: hub } }

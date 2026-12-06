@@ -1,0 +1,31 @@
+# A Caddy of household's own in front of the hub and the apps, on ports 80
+# and 443, getting the certificates (a server with nothing else on it).
+# With COMPOSE_FILE=compose.yaml:compose.caddy.yaml in .env.
+
+x-behind-caddy: &behind-caddy
+  # Caddy first: the apps reach the hub by its public name through it
+  depends_on: [caddy]
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ['80:80', '443:443']
+    environment:
+      HUB_HOST: ${HUB_HOST}
+      BASKET_HOST: ${BASKET_HOST}
+      JOURNAL_HOST: ${JOURNAL_HOST}
+      CHORES_HOST: ${CHORES_HOST}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data
+    networks:
+      default:
+        # Services reach each other by their public names, through Caddy,
+        # so issuer, JWKS and manifests use the same URLs everywhere
+        aliases: ['${HUB_HOST}', '${BASKET_HOST}', '${JOURNAL_HOST}', '${CHORES_HOST}']
+
+  hub: *behind-caddy
+  basket: *behind-caddy
+  journal: *behind-caddy
+  chores: *behind-caddy

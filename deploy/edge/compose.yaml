@@ -1,0 +1,24 @@
+# A Caddy shared by every project on a server (README.md here): each
+# project drops a site file in sites/ and reloads it. It belongs to the
+# server, not to a project: install it once, in /opt/edge.
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: edge-caddy
+    restart: unless-stopped
+    # On the server's own network: it binds 80 and 443 (443/udp for HTTP/3)
+    # itself and sees every visitor's own address, IPv4 and IPv6 (a port
+    # published from a Compose network hides IPv6 visitors behind Docker's
+    # proxy). It reaches projects on loopback ports or their own networks.
+    network_mode: host
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sites:/etc/caddy/sites:ro
+      # Certificates and ACME accounts: keep it across rebuilds
+      - ./data:/data
+      - ./config:/config

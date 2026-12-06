@@ -91,14 +91,27 @@ Every app's MCP endpoint is `<app URL>/mcp`; the hub's is `<hub URL>/mcp` (which
 
 ## Running it
 
-`compose.yaml` runs the hub and the apps behind Caddy, which gets HTTPS certificates. Remote MCP clients, the phone camera and installing apps need HTTPS.
+Docker Compose runs the hub and the apps; Caddy in front gets their HTTPS certificates. Remote MCP clients, the phone camera and installing apps need HTTPS. Each service keeps its SQLite database (and Basket its receipt photos) under `./data/<service>`; back that folder up. One `Dockerfile` builds any app: `docker build --build-arg APP=basket .`
 
 ```sh
-cp deploy/household.env.example .env    # hostnames and keys
+cp deploy/household.env.example .env    # hostnames, keys, and which Caddy (below)
 docker compose up -d --build
 ```
 
-Each service keeps its SQLite database (and Basket its receipt photos) under `./data/<service>`; back that folder up. Register the apps in the hub as in development, with their public URLs, put their secrets in `.env`, and `docker compose up -d` again. One `Dockerfile` builds any app: `docker build --build-arg APP=basket .`
+Register the apps in the hub as in development, with their public URLs, put their secrets in `.env`, and `docker compose up -d` again. The DNS name of the hub and each app points at the server (A and AAAA; on Cloudflare, "DNS only").
+
+`.env`'s `COMPOSE_FILE` says what sits in front:
+
+- **A Caddy of its own** (`compose.yaml:compose.caddy.yaml`, the default): household binds ports 80 and 443. For a server with nothing else on it.
+- **A Caddy shared with other projects** (`compose.yaml:compose.shared-proxy.yaml`): [`deploy/edge/`](deploy/edge/) is a Caddy that belongs to the server and serves every project on it from one site file each. Household's services listen on loopback ports (`HUB_PORT` 3430, `BASKET_PORT` 3433, `JOURNAL_PORT` 3450, `CHORES_PORT` 3460 by default) and reach each other by their public names through it. Install the shared Caddy once ([deploy/edge/README.md](deploy/edge/README.md)), then:
+
+  ```sh
+  docker compose up -d --build
+  deploy/caddy-site.sh > /opt/edge/sites/household.caddy
+  docker exec edge-caddy caddy reload --config /etc/caddy/Caddyfile
+  ```
+
+  Write the site file again after changing a hostname or a port.
 
 ## An app outside this repository
 

@@ -1,0 +1,29 @@
+# Behind a Caddy the server shares with other projects (deploy/edge/), on
+# the server's own network: each service on a loopback port, reachable from
+# the server only. deploy/caddy-site.sh writes household's site file for it.
+# With COMPOSE_FILE=compose.yaml:compose.shared-proxy.yaml in .env.
+#
+# The apps reach the hub (and each other) by their public names: those
+# names point at the server itself (host-gateway), where the shared Caddy
+# answers on 443 with their certificates, so issuer, JWKS and manifests use
+# the same URLs as from outside, without going out to the internet.
+
+x-public-names: &public-names
+  - '${HUB_HOST}:host-gateway'
+  - '${BASKET_HOST}:host-gateway'
+  - '${JOURNAL_HOST}:host-gateway'
+  - '${CHORES_HOST}:host-gateway'
+
+services:
+  hub:
+    ports: ['127.0.0.1:${HUB_PORT:-3430}:3333']
+    extra_hosts: *public-names
+  basket:
+    ports: ['127.0.0.1:${BASKET_PORT:-3433}:3333']
+    extra_hosts: *public-names
+  journal:
+    ports: ['127.0.0.1:${JOURNAL_PORT:-3450}:3333']
+    extra_hosts: *public-names
+  chores:
+    ports: ['127.0.0.1:${CHORES_PORT:-3460}:3333']
+    extra_hosts: *public-names

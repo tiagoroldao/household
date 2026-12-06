@@ -1,0 +1,8 @@
+# The shared Caddy: one site file per project, in sites/ (README.md).
+{
+	# The admin API stays on the server's loopback (localhost:2019, the
+	# default), for `caddy reload`; nothing outside the server reaches it.
+	admin localhost:2019
+}
+
+import /etc/caddy/sites/*.caddy
