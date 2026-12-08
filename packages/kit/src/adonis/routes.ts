@@ -6,6 +6,7 @@ import { canRead } from '../auth/actor.js'
 import { verifyAccessToken } from '../auth/verifier.js'
 import { householdConfig } from '../config.js'
 import { parseLink } from '../links.js'
+import { withoutRefusedNulls } from '../mcp.js'
 import { callback, login, logout } from './web_auth.js'
 
 /**
@@ -187,7 +188,7 @@ export async function serveMcp(ctx: HttpContext, app: HouseholdApp) {
   const closed = new Promise<void>((resolve) => res.once('close', () => resolve()))
   try {
     await server.connect(transport)
-    await transport.handleRequest(request.request, res, request.body())
+    await transport.handleRequest(request.request, res, withoutRefusedNulls(server, request.body()))
     if (!res.writableEnded) await closed
   } finally {
     await transport.close()

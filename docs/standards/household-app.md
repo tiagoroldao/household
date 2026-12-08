@@ -125,6 +125,7 @@ An app that isn't set up yet (not registered in the hub, registered under anothe
 - **Guidelines**: a `get_guidelines` tool, and the same text as the resource `hh://<app>/guidelines`: how to keep the app's data consistent, and what to clarify with the user, most important first.
 - **Instructions** (sent at the handshake) start with the app's name and stay about the app: other apps' servers are connected to the same model.
 - **Tools**: `snake_case`, verb first (`list_trips`, `complete_chore`), no app prefix (clients add it). Annotate them (`readOnlyHint`, `destructiveHint`, `idempotentHint`).
+- **Arguments**: a `null` for an optional parameter that doesn't take `null` means the argument was left out (some clients send empty arguments as `null`); where `null` has a meaning ("null clears the note"), it keeps it.
 - **Results**: JSON. Records carry their `uri`. Days are `YYYY-MM-DD`; instants ISO 8601 with offset. People are person ids, with names for reading.
 - **What the user said wins**: knowledge a member recorded (a note, a rule) is never overwritten silently; a conflict is reported, and changed only on an explicit override.
 

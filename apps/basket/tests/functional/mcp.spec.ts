@@ -86,6 +86,30 @@ test.group('MCP: access', (group) => {
     assert.isTrue(result.isError)
     assert.match(result.text, /^Error:/)
   })
+
+  test('null for an optional argument means left out, unless null means something', async ({
+    client,
+    assert,
+  }) => {
+    const { token } = await memberWithToken()
+    const product = await createProduct({ name: 'Whole milk', brand: 'Lattebusche', notes: 'UHT' })
+    // Gemini sends empty optional arguments as null
+    const found = await callTool(client, token, 'search_products', { query: null, limit: null })
+    assert.isFalse(found.isError, found.text)
+    assert.deepEqual(
+      found.data.map((p: { id: number }) => p.id),
+      [product.id]
+    )
+    // A null a parameter takes still counts: it clears the notes and the brand
+    const updated = await callTool(client, token, 'update_product', {
+      productId: product.id,
+      name: null,
+      brand: null,
+      notes: null,
+    })
+    assert.isFalse(updated.isError, updated.text)
+    assert.include(updated.data, { name: 'Whole milk', brand: null, notes: null })
+  })
 })
 
 test.group('MCP: the receipt workflow', (group) => {

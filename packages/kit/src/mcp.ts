@@ -49,6 +49,51 @@ export type AppServerOptions = {
   onToolCall?: (call: ToolCall) => void | Promise<void>
 }
 
+/** Anything zod (v3 or v4) */
+type Schema = { safeParse(value: unknown): { success: boolean } }
+
+/** Each server's tools' parameters, to read arguments against them before the SDK does */
+const parameters = new WeakMap<McpServer, Map<string, Record<string, Schema>>>()
+
+function shapeOf(inputSchema: unknown): Record<string, Schema> | undefined {
+  if (!inputSchema || typeof inputSchema !== 'object') return undefined
+  const object = inputSchema as { shape?: unknown; safeParse?: unknown }
+  if (typeof object.safeParse === 'function') {
+    return object.shape && typeof object.shape === 'object'
+      ? (object.shape as Record<string, Schema>)
+      : undefined
+  }
+  return inputSchema as Record<string, Schema>
+}
+
+/**
+ * Some clients (Gemini) send an optional argument they have no value for
+ * as null rather than leaving it out. In `tools/call` messages, drop a null
+ * argument whose parameter is optional but doesn't take null, so it means
+ * "left out"; a null a parameter takes ("null clears the note") stays.
+ * Top-level arguments only. `message` is a JSON-RPC message or a batch.
+ */
+export function withoutRefusedNulls(server: McpServer, message: unknown): unknown {
+  if (Array.isArray(message)) return message.map((m) => withoutRefusedNulls(server, m))
+  const call = message as { method?: unknown; params?: { name?: unknown; arguments?: unknown } }
+  const args = call?.params?.arguments
+  if (call?.method !== 'tools/call' || !args || typeof args !== 'object' || Array.isArray(args)) {
+    return message
+  }
+  const shape = parameters.get(server)?.get(String(call.params!.name))
+  if (!shape) return message
+  const kept = Object.entries(args).filter(([key, value]) => {
+    const parameter = shape[key]
+    return !(
+      value === null &&
+      parameter &&
+      !parameter.safeParse(null).success &&
+      parameter.safeParse(undefined).success
+    )
+  })
+  return { ...call, params: { ...call.params, arguments: Object.fromEntries(kept) } }
+}
+
 /**
  * A server for one request, acting for `actor`. Register tools on it as on
  * any McpServer; annotate read tools with `readOnlyHint: true`. Any other
@@ -61,9 +106,13 @@ export function createAppServer(options: AppServerOptions, actor: Actor) {
   )
   const mayWrite = canWrite(actor, options.appId)
   const register = server.registerTool.bind(server)
+  const shapes = new Map<string, Record<string, Schema>>()
+  parameters.set(server, shapes)
 
   server.registerTool = ((name: string, config: any, callback: any) => {
     const write = config?.annotations?.readOnlyHint !== true
+    const shape = shapeOf(config?.inputSchema)
+    if (shape) shapes.set(name, shape)
     const wrapped = async (...args: any[]) => {
       if (write && !mayWrite) return toolError(`${name} needs the ${options.appId}:write scope`)
       await options.onToolCall?.({ actor, tool: name, args: args[0], write })
