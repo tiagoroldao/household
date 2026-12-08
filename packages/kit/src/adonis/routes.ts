@@ -201,8 +201,8 @@ function captureErrors(ctx: HttpContext, res: HttpContext['response']['response'
   const keep = (chunk: unknown, encoding?: unknown) => {
     if (chunk === undefined || chunk === null || typeof chunk === 'function') return
     chunks.push(
-      Buffer.isBuffer(chunk)
-        ? chunk
+      chunk instanceof Uint8Array // Buffers too; the SDK writes Uint8Arrays
+        ? Buffer.from(chunk)
         : Buffer.from(String(chunk), typeof encoding === 'string' ? (encoding as BufferEncoding) : 'utf8')
     )
   }
