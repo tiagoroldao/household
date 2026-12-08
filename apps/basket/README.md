@@ -129,7 +129,7 @@ Things to ask:
 | Stores         | `find_store`, `create_store`, `update_store`, `list_chains`, `update_chain`                                      |
 | Receipt names  | `set_receipt_name`, `list_receipt_names`, `remove_receipt_name`                                                  |
 | Products       | `match_receipt_lines`, `search_products`, `create_product`, `update_product`, `merge_products`                   |
-| Kinds          | `list_kinds`, `create_kind`, `update_kind`, `get_kind_prices`                                                    |
+| Kinds          | `list_kinds`, `create_kind`, `update_kind`, `merge_kinds`, `list_kind_merges`, `unmerge_kind`, `get_kind_prices` |
 | Prices         | `get_product_prices`, `trip_price_report`, `price_changes`, `compare_stores`, `spending_summary`                 |
 | Shopping lists | `get_lists`, `get_list`, `create_list`, `add_list_items`, `update_list_item`, `remove_list_item`, `archive_list` |
 

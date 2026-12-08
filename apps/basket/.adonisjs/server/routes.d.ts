@@ -31,6 +31,8 @@ export type ScannedRoutes = {
     'kinds.store': { paramsTuple?: []; params?: {} }
     'kinds.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'kinds.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'kinds.merge': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'fromId': ParamValue} }
+    'kinds.unmerge': { paramsTuple: [ParamValue]; params: {'mergeId': ParamValue} }
     'stores.index': { paramsTuple?: []; params?: {} }
     'stores.store': { paramsTuple?: []; params?: {} }
     'stores.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -77,6 +79,8 @@ export type ScannedRoutes = {
     'list_items.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.merge': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'fromId': ParamValue} }
     'kinds.store': { paramsTuple?: []; params?: {} }
+    'kinds.merge': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'fromId': ParamValue} }
+    'kinds.unmerge': { paramsTuple: [ParamValue]; params: {'mergeId': ParamValue} }
     'stores.store': { paramsTuple?: []; params?: {} }
   }
   PUT: {

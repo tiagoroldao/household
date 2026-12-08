@@ -14,3 +14,9 @@ export const jsonArray = {
     }
   },
 }
+
+/** (De)serialisation of any JSON value stored as text. Use with `@column(json)`. */
+export const json = {
+  prepare: (value: unknown) => JSON.stringify(value ?? null),
+  consume: (value: unknown) => (typeof value === 'string' ? JSON.parse(value) : value),
+}

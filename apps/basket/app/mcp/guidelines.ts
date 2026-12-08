@@ -38,6 +38,7 @@ Many models and sessions write to the same Basket. Follow these rules so the dat
 - A kind is narrower than a category (Pantry) and broader than a product (Scotti Basmati 1 kg). Variants the household wouldn't swap (nappy size 5 and size 7) are different kinds.
 - A kind's basis is what its prices compare per: kg, l or pcs (eggs, nappies). Its products need a package size or a weight on that basis, or they can't be compared: get_kind_prices lists those as not comparable.
 - On shopping lists, link an item to a kind when any brand will do, to a product when the household wants that one.
+- Two kinds for the same thing (often from two sessions): ask the user which to keep, then merge_kinds. A merge can be undone with unmerge_kind.
 
 ## Receipt lines
 

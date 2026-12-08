@@ -8,5 +8,15 @@ export default {
   columns: {
     aliases: { tsType: 'string[]', decorators: [{ name: '@column' }] },
     own_brands: { tsType: 'string[]', decorators: [{ name: '@column' }] },
+    product_ids: { tsType: 'number[]', decorators: [{ name: '@column' }] },
+    list_item_ids: { tsType: 'number[]', decorators: [{ name: '@column' }] },
+    into_before: {
+      tsType: '{ brandMatters: boolean | null; notes: string | null }',
+      decorators: [{ name: '@column' }],
+    },
+    into_after: {
+      tsType: '{ brandMatters: boolean | null; notes: string | null }',
+      decorators: [{ name: '@column' }],
+    },
   },
 } satisfies SchemaRules

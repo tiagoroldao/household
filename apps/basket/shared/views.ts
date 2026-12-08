@@ -106,6 +106,20 @@ export type KindView = {
 }
 
 /** A purchase of a kind's product, as compared at kind level */
+/** A kind merged into another, which can be undone */
+export type KindMergeView = {
+  id: number
+  intoKindId: number
+  /** The merged kind as it was */
+  name: string
+  basis: PriceBasis
+  brandMatters: boolean | null
+  notes: string | null
+  productCount: number
+  listItemCount: number
+  mergedAt: string
+}
+
 export type KindPrice = {
   productId: number
   product: string

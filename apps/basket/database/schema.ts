@@ -24,6 +24,37 @@ export class ChainSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class KindMergeSchema extends BaseModel {
+  static $columns = ['basis', 'brandMatters', 'createdAt', 'id', 'intoAfter', 'intoBefore', 'intoKindId', 'listItemIds', 'mergedKindId', 'name', 'notes', 'productIds', 'updatedAt'] as const
+  $columns = KindMergeSchema.$columns
+  @column()
+  declare basis: string
+  @column()
+  declare brandMatters: boolean | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare intoAfter: { brandMatters: boolean | null; notes: string | null }
+  @column()
+  declare intoBefore: { brandMatters: boolean | null; notes: string | null }
+  @column()
+  declare intoKindId: number
+  @column()
+  declare listItemIds: number[]
+  @column()
+  declare mergedKindId: number
+  @column()
+  declare name: string
+  @column()
+  declare notes: string | null
+  @column()
+  declare productIds: number[]
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class KindSchema extends BaseModel {
   static $columns = ['basis', 'brandMatters', 'createdAt', 'id', 'name', 'notes', 'updatedAt'] as const
   $columns = KindSchema.$columns

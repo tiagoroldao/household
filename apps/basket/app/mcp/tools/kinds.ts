@@ -1,7 +1,14 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { PRICE_BASES } from '#shared/unit_prices'
-import { createKind, listKinds, updateKind } from '#services/kinds'
+import {
+  createKind,
+  listKindMerges,
+  listKinds,
+  mergeKinds,
+  unmergeKind,
+  updateKind,
+} from '#services/kinds'
 import { handler } from '#mcp/tool'
 import { id } from '#mcp/schemas'
 
@@ -55,5 +62,38 @@ export function registerKindTools(server: McpServer) {
       },
     },
     handler(({ kindId, ...changes }) => updateKind(kindId, changes))
+  )
+
+  server.registerTool(
+    'merge_kinds',
+    {
+      annotations: { readOnlyHint: false, destructiveHint: true },
+      description:
+        'Merge a duplicate kind into another (two kinds for the same thing): its products and list items move over, the kept kind takes its brandMatters when it has none and its notes, and the duplicate is deleted. Both must have the same basis. Ask the user first. It can be undone with unmerge_kind.',
+      inputSchema: { keepKindId: id(), duplicateKindId: id() },
+    },
+    handler(({ keepKindId, duplicateKindId }) => mergeKinds(keepKindId, duplicateKindId))
+  )
+
+  server.registerTool(
+    'list_kind_merges',
+    {
+      annotations: { readOnlyHint: true },
+      description:
+        'The kinds merged into a kind, latest first, with what they had: for unmerge_kind.',
+      inputSchema: { kindId: id() },
+    },
+    handler(({ kindId }) => listKindMerges(kindId))
+  )
+
+  server.registerTool(
+    'unmerge_kind',
+    {
+      annotations: { readOnlyHint: false, destructiveHint: false },
+      description:
+        'Undo a merge (list_kind_merges): the merged kind is created again (a new id), with its products and list items that are still in the kept kind, and the kept kind gets back its brandMatters and notes unless they changed since.',
+      inputSchema: { mergeId: id() },
+    },
+    handler(({ mergeId }) => unmergeKind(mergeId))
   )
 }

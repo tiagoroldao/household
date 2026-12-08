@@ -359,6 +359,32 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/kinds_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'kinds.merge': {
+    methods: ["POST"]
+    pattern: '/kinds/:id/merge/:fromId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; fromId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/kinds_controller').default['merge']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/kinds_controller').default['merge']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/kinds_controller').default['merge']>>>
+    }
+  }
+  'kinds.unmerge': {
+    methods: ["POST"]
+    pattern: '/kinds/merges/:mergeId/unmerge'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { mergeId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/kinds_controller').default['unmerge']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/kinds_controller').default['unmerge']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/kinds_controller').default['unmerge']>>>
+    }
+  }
   'stores.index': {
     methods: ["GET","HEAD"]
     pattern: '/stores'

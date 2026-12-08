@@ -2,12 +2,13 @@
 /**
  * A kind: at each store, the product usually bought there, the cheapest
  * recently and the cheapest of the chain's own brand, per kg / l / piece;
- * its products, and its details.
+ * its products, its details, and merging a duplicate into it (or undoing
+ * a merge).
  */
 import { ref } from 'vue'
-import { useForm } from '@inertiajs/vue3'
+import { router, useForm } from '@inertiajs/vue3'
 import { Link } from '@adonisjs/inertia/vue'
-import type { KindPrices } from '@shared/views'
+import type { KindMergeView, KindPrices, KindView } from '@shared/views'
 import { PRICE_BASES } from '@shared/unit_prices'
 import { urlFor } from '~/client'
 import { formatDate, perUnit } from '~/lib/format'
@@ -27,7 +28,7 @@ import Textarea from '@household/ui/components/textarea.vue'
 
 defineOptions({ layout: AppLayout })
 
-const props = defineProps<{ prices: KindPrices }>()
+const props = defineProps<{ prices: KindPrices; merges: KindMergeView[]; others: KindView[] }>()
 
 const k = props.prices.kind
 const months = Math.round(props.prices.windowDays / 30.5)
@@ -46,6 +47,28 @@ const brandOptions = [
 ]
 function save() {
   form.patch(urlFor('kinds.update', { id: k.id }), { onSuccess: () => (editing.value = false) })
+}
+
+// ---------- merging a duplicate, and undoing it ----------
+const duplicateId = ref<number | null>(null)
+const duplicateOptions = props.others.map((o) => ({
+  value: o.id,
+  label: `${o.name} (${o.productCount} ${o.productCount === 1 ? 'product' : 'products'})`,
+}))
+function merge() {
+  const duplicate = props.others.find((o) => o.id === duplicateId.value)
+  if (!duplicate) return
+  if (
+    !confirm(
+      `Merge “${duplicate.name}” into this kind? Its products move here and it is deleted. You can undo it below.`
+    )
+  )
+    return
+  router.post(urlFor('kinds.merge', { id: k.id, fromId: duplicate.id }))
+}
+function unmerge(m: KindMergeView) {
+  if (!confirm(`Make “${m.name}” a kind again, with the products it had?`)) return
+  router.post(urlFor('kinds.unmerge', { mergeId: m.id }))
 }
 </script>
 
@@ -156,6 +179,37 @@ function save() {
           </div>
         </form>
       </Card>
+      <div v-if="duplicateOptions.length" class="flex items-end gap-2">
+        <Field
+          label="Merge a duplicate into this kind"
+          for="duplicate"
+          :hint="`Kinds compared per ${k.basis}`"
+          class="flex-1"
+        >
+          <Select
+            id="duplicate"
+            v-model="duplicateId"
+            placeholder="Choose a kind"
+            :options="duplicateOptions"
+          />
+        </Field>
+        <Button variant="outline" :disabled="duplicateId === null" @click="merge">Merge</Button>
+      </div>
+    </Section>
+
+    <Section v-if="merges.length" title="Merged into this kind">
+      <List>
+        <ListRow v-for="m in merges" :key="m.id">
+          <div class="min-w-0 flex-1">
+            {{ m.name }}
+            <div class="text-sm text-muted-foreground">
+              {{ formatDate(m.mergedAt.slice(0, 10)) }} · {{ m.productCount }}
+              {{ m.productCount === 1 ? 'product' : 'products' }}
+            </div>
+          </div>
+          <Button variant="ghost" @click="unmerge(m)">Unmerge</Button>
+        </ListRow>
+      </List>
     </Section>
   </Page>
 </template>
