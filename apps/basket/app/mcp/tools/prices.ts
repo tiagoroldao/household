@@ -29,7 +29,7 @@ export function registerPriceTools(server: McpServer) {
     'get_kind_prices',
     {
       annotations: { readOnlyHint: true },
-      description: `A kind's prices at each store: usual (the latest purchase there, whichever product) and cheapest (lowest per kg / l / piece in the last ${CHEAPEST_WINDOW_DAYS} days), with its products and whether they are comparable (size or weight known).`,
+      description: `A kind's prices at each store: usual (the latest purchase there, whichever product) and cheapest (lowest per kg / l / piece in the last ${CHEAPEST_WINDOW_DAYS} days) and ownBrand (the cheapest of the chain's own brands in that window), with its products and whether they are comparable (size or weight known).`,
       inputSchema: { kindId: id() },
     },
     handler(({ kindId }) => kindPrices(kindId))
@@ -40,7 +40,7 @@ export function registerPriceTools(server: McpServer) {
     {
       annotations: { readOnlyHint: true },
       description:
-        'For each line of a trip: the change vs the previous purchase of that product at the same store, and the cheapest of its kind (any product of the kind; sameProduct says if it is the same one) at another store recently.',
+        "For each line of a trip: the change vs the previous purchase of that product at the same store, and the cheapest comparable purchase at another store recently. bestElsewhere.compared says what it compares with: own_brand (a chain's own brand vs the other chains' own brands of its kind), brand (the kind's brand matters: the same brand, any size), kind (any product of the kind), product (the product itself); sameProduct says if it is the same one.",
       inputSchema: {
         tripId: id(),
         compareWithinDays: z.number().int().positive().default(CHEAPEST_WINDOW_DAYS),

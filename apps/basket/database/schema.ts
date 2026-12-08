@@ -8,7 +8,7 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class ChainSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'name', 'notes', 'updatedAt'] as const
+  static $columns = ['createdAt', 'id', 'name', 'notes', 'ownBrands', 'updatedAt'] as const
   $columns = ChainSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -18,6 +18,8 @@ export class ChainSchema extends BaseModel {
   declare name: string
   @column()
   declare notes: string | null
+  @column()
+  declare ownBrands: string[]
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

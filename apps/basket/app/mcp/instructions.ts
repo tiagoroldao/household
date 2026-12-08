@@ -15,7 +15,7 @@ Receipt workflow:
 5. Ask the user, in one message, about anything a guess would put into the catalogue: unprinted weights, ambiguous variants.
 6. save_parsed_receipt with all lines. The lines must add up to the printed total; report any mismatch.
 7. receiptNameConflicts in the result are never resolved silently: ask the user, then fix the line (update_purchase) or override (set_receipt_name with override: true).
-8. Report the price report's rises and cheaper stores (bestElsewhere may be another product of the same kind: say so). Record what you learnt for the next session: set_receipt_name notes for lines, update_chain notes for the chain's habits.
+8. Report the price report's rises and cheaper stores (bestElsewhere.compared says what it was compared with: another chain's own brand, the same brand, or any product of the kind: say so). Record what you learnt for the next session: set_receipt_name notes for lines, update_chain notes for the chain's habits.
 If a receipt is unreadable, call mark_receipt with status "error" and explain why.
 
 What to clarify with the user, most important first (details in get_guidelines):

@@ -28,7 +28,8 @@ Many models and sessions write to the same Basket. Follow these rules so the dat
   - true (a soda, a hazelnut spread the household is loyal to): the brand is part of what it is. Find it out: from the receipt text, the receipt name, or by asking.
   - false (Grana Padano, carrots): any brand will do. Leave the brand empty if it isn't printed; don't ask.
   - null (not decided): ask the user once, "Does the brand matter for <kind>?", and set it with update_kind.
-- A chain's unbranded lines are often its own brand: once the user confirms it, say so in the chain notes.
+- Own brands: a supermarket's own brand (Selex at Emisfero, Consiglia at Cadoro) is listed in its chain's ownBrands (find_store, list_chains). Record the own brand as the product's brand, by its name ("Selex"), not the chain's. A chain's unbranded lines are often its own brand: once the user confirms one, add it with update_chain (ownBrands), keeping the ones already there.
+- Own-brand products compare with the other chains' own brands of the same kind (Selex yogurt with Consiglia yogurt), even when the kind's brand matters; other brands, when the brand matters, with the same brand elsewhere; and when it doesn't, with any product of the kind (trip_price_report's bestElsewhere.compared says which).
 
 ## Kinds
 

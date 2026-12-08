@@ -84,17 +84,36 @@ export async function listChains(): Promise<ChainView[]> {
     id: c.id,
     name: c.name,
     notes: c.notes,
+    ownBrands: c.ownBrands,
     stores: c.stores.map((st) => ({ id: st.id, name: st.name })),
   }))
 }
 
-/** Rename a chain, or replace its notes (null clears them) */
-export async function updateChain(id: number, input: { name?: string; notes?: string | null }) {
+/** Rename a chain, or replace its notes (null clears them) or its own brands */
+export async function updateChain(
+  id: number,
+  input: { name?: string; notes?: string | null; ownBrands?: string[] }
+) {
   const chain = await Chain.findOrFail(id)
-  chain.merge(definedOnly(input))
+  const { ownBrands, ...rest } = definedOnly(input)
+  chain.merge(rest)
+  if (ownBrands !== undefined) chain.ownBrands = uniqueBrands(ownBrands)
   await chain.save()
   const chains = await listChains()
   return chains.find((c) => c.id === id)!
+}
+
+/** Trimmed, without empty names or repeats (spaces and case ignored) */
+function uniqueBrands(brands: string[]) {
+  const seen = new Set<string>()
+  return brands
+    .map((b) => b.trim())
+    .filter((b) => {
+      const key = normalize(b)
+      if (!key || seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
 }
 
 /** Stores matching a name as printed on a receipt header, best first */

@@ -28,6 +28,7 @@ export function storeView(s: Store): StoreView {
     chainId: s.chainId,
     chain: s.chain?.name ?? null,
     chainNotes: s.chain?.notes ?? null,
+    chainOwnBrands: s.chain?.ownBrands ?? [],
     location: s.location,
     aliases: s.aliases,
   }

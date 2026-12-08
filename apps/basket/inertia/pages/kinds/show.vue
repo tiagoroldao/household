@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * A kind: at each store, the product usually bought there and the
- * cheapest recently, per kg / l / piece; its products, and its details.
+ * A kind: at each store, the product usually bought there, the cheapest
+ * recently and the cheapest of the chain's own brand, per kg / l / piece;
+ * its products, and its details.
  */
 import { ref } from 'vue'
 import { useForm } from '@inertiajs/vue3'
@@ -85,6 +86,13 @@ function save() {
               <span v-if="s.cheapest" class="tabular">{{
                 perUnit(s.cheapest.normalizedPrice, k.basis)
               }}</span>
+            </div>
+            <div v-if="s.ownBrand" class="flex justify-between gap-3 text-sm">
+              <span class="truncate text-muted-foreground"
+                >Own brand: {{ s.ownBrand.brand }} {{ s.ownBrand.product
+                }}<span v-if="s.ownBrand.onPromo"> (promo)</span></span
+              >
+              <span class="tabular">{{ perUnit(s.ownBrand.normalizedPrice, k.basis) }}</span>
             </div>
           </div>
         </ListRow>

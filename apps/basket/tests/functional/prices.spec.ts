@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import testUtils from '@adonisjs/core/services/test_utils'
-import { createProduct, createStore } from '#services/catalogue'
+import { createProduct, createStore, updateChain } from '#services/catalogue'
 import { createTrip, recordPurchases, updateTrip } from '#services/trips'
 import { addListItem, createShoppingList } from '#services/shopping_lists'
 import { createKind } from '#services/kinds'
@@ -251,5 +251,99 @@ test.group('Prices by kind', (group) => {
     })
     await recordPurchases(trip.id, null, [{ productId: scotti.id, lineTotal: 3.2 }])
     assert.equal(await checkOffShoppingList(trip.id), 1)
+  })
+})
+
+test.group('Prices by own brand', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  /** Yogurt, whose brand matters: Selex at Emisfero, Consiglia at Cadoro, Muller at both */
+  async function yogurt() {
+    const kind = await createKind({ name: 'Whole yogurt', basis: 'kg', brandMatters: true })
+    const product = (brand: string) =>
+      createProduct({ name: 'Whole yogurt', brand, sizeValue: 500, sizeUnit: 'g', kindId: kind.id })
+    const emisfero = await createStore({ name: 'Emisfero Vittorio Veneto', chain: 'Emisfero' })
+    const cadoro = await createStore({ name: 'Cadoro Conegliano', chain: 'Cadoro' })
+    await updateChain(emisfero.chainId!, { ownBrands: ['Selex'] })
+    await updateChain(cadoro.chainId!, { ownBrands: [' consiglia ', 'Consiglia', ''] })
+    return {
+      kind,
+      emisfero,
+      cadoro,
+      selex: await product('Selex'),
+      consiglia: await product('Consiglia'),
+      muller: await product('Muller'),
+    }
+  }
+
+  test("an own brand line compares with the other chain's own brand", async ({ assert }) => {
+    const { emisfero, cadoro, selex, consiglia, muller } = await yogurt()
+    // At Cadoro: its own brand at 2.00/kg, Muller cheaper still at 1.60/kg
+    await tripAt(cadoro.id, '2037-03-01', [
+      { productId: consiglia.id, lineTotal: 1 },
+      { productId: muller.id, lineTotal: 0.8 },
+    ])
+    const trip = await tripAt(emisfero.id, '2037-03-09', [{ productId: selex.id, lineTotal: 1.2 }])
+
+    const report = await tripPriceReport(trip.id)
+    const [line] = report.lines
+    assert.deepInclude(line.bestElsewhere!, {
+      compared: 'own_brand',
+      store: 'Cadoro Conegliano',
+      brand: 'Consiglia',
+      sameProduct: false,
+      normalizedPrice: 2,
+      diffPct: 20,
+    })
+  })
+
+  test('a brand that matters compares with the same brand elsewhere', async ({ assert }) => {
+    const { kind, emisfero, cadoro, consiglia, muller } = await yogurt()
+    const mullerKilo = await createProduct({
+      name: 'Whole yogurt',
+      brand: 'Muller',
+      sizeValue: 1,
+      sizeUnit: 'kg',
+      kindId: kind.id,
+    })
+    // At Cadoro: Muller in a 1 kg pot (2.20/kg), and the cheaper own brand
+    await tripAt(cadoro.id, '2037-03-01', [
+      { productId: mullerKilo.id, lineTotal: 2.2 },
+      { productId: consiglia.id, lineTotal: 0.5 },
+    ])
+    const trip = await tripAt(emisfero.id, '2037-03-09', [{ productId: muller.id, lineTotal: 1.5 }])
+
+    const report = await tripPriceReport(trip.id)
+    const [line] = report.lines
+    assert.deepInclude(line.bestElsewhere!, {
+      compared: 'brand',
+      brand: 'Muller',
+      sameProduct: false,
+      normalizedPrice: 2.2,
+      diffPct: 36.4,
+    })
+  })
+
+  test("a kind's prices show each store's own brand", async ({ assert }) => {
+    const { kind, emisfero, cadoro, selex, muller } = await yogurt()
+    await tripAt(emisfero.id, '2037-03-01', [
+      { productId: selex.id, lineTotal: 1.2 },
+      { productId: muller.id, lineTotal: 1.5 },
+    ])
+    await tripAt(cadoro.id, '2037-03-02', [{ productId: muller.id, lineTotal: 1.4 }])
+
+    const prices = await kindPrices(kind.id, DateTime.fromISO('2037-03-10'))
+    assert.deepEqual(
+      prices.stores.map((s) => [
+        s.storeName,
+        s.ownBrand?.brand ?? null,
+        s.ownBrand?.normalizedPrice ?? null,
+        s.usual.ownBrand,
+      ]),
+      [
+        ['Emisfero Vittorio Veneto', 'Selex', 2.4, false],
+        ['Cadoro Conegliano', null, null, false],
+      ]
+    )
   })
 })

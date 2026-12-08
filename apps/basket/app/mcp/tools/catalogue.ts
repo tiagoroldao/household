@@ -72,7 +72,7 @@ export function registerCatalogueTools(server: McpServer) {
     'list_chains',
     {
       annotations: { readOnlyHint: true },
-      description: 'Chains with their notes and stores.',
+      description: 'Chains with their notes, own brands and stores.',
       inputSchema: {},
     },
     handler(() => listChains())
@@ -83,11 +83,17 @@ export function registerCatalogueTools(server: McpServer) {
     {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       description:
-        "Rename a chain, or replace its notes: how its receipts print things, for the next reader (e.g. 'Repeated items print as separate lines', 'Counter goods print no weight'). Notes are replaced as a whole: keep what is still true.",
+        "Rename a chain, replace its notes (how its receipts print things, for the next reader: e.g. 'Repeated items print as separate lines', 'Counter goods print no weight'), or replace its own brands. Notes and own brands are replaced as a whole: keep what is still true.",
       inputSchema: {
         chainId: id(),
         name: z.string().min(1).optional(),
         notes: z.string().nullish().describe('The full notes; null clears them'),
+        ownBrands: z
+          .array(z.string().min(1))
+          .optional()
+          .describe(
+            "The chain's own (store) brands, e.g. ['Selex'] for Emisfero: its own-brand products are compared with other chains' own brands. The full list; [] clears it"
+          ),
       },
     },
     handler(({ chainId, ...changes }) => updateChain(chainId, changes))

@@ -48,6 +48,7 @@ export function registerReceiptTools(server: McpServer) {
           tripStore: trip.storeName,
           chain: store?.chain ?? null,
           chainNotes: store?.chainNotes ?? null,
+          chainOwnBrands: store?.chainOwnBrands ?? [],
           tripNotes: trip.notes,
           parts: parts.length,
         }

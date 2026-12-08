@@ -419,6 +419,15 @@ test.group('MCP: chains', (group) => {
     const found = await callTool(client, token, 'find_store', { query: 'EMISFERO' })
     assert.equal(found.data.matches[0].chainNotes, notes)
 
+    const branded = await callTool(client, token, 'update_chain', {
+      chainId: store.chainId,
+      ownBrands: ['Selex', 'selex '],
+    })
+    assert.deepEqual(branded.data.ownBrands, ['Selex'])
+    assert.equal(branded.data.notes, notes)
+    const again = await callTool(client, token, 'find_store', { query: 'EMISFERO' })
+    assert.deepEqual(again.data.matches[0].chainOwnBrands, ['Selex'])
+
     const trip = await createTrip({ storeId: store.id, date: '2037-03-02' })
     const stored = await storeUpload(await receiptPhoto(600, 800))
     const receipt = await addReceipt(trip.id, stored.fileName, stored.mime)

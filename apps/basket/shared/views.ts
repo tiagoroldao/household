@@ -1,4 +1,5 @@
 import type { PriceBasis } from './unit_prices.js'
+import type { Comparison } from './comparisons.js'
 import type { PurchaseUnit, ReceiptStatus, SizeUnit, TripStatus } from './statuses.js'
 
 /**
@@ -19,6 +20,8 @@ export type StoreView = {
   chain: string | null
   /** How the chain's receipts print things, for whoever reads them */
   chainNotes: string | null
+  /** The chain's own brands (Selex) */
+  chainOwnBrands: string[]
   location: string | null
   aliases: string[]
 }
@@ -27,6 +30,8 @@ export type ChainView = {
   id: number
   name: string
   notes: string | null
+  /** Brands of its own (Selex at Emisfero): compared with other chains' own brands */
+  ownBrands: string[]
   stores: { id: number; name: string }[]
 }
 
@@ -110,6 +115,8 @@ export type KindPrice = {
   unitPrice: number | null
   date: string
   onPromo: boolean
+  /** Its brand is this store's chain's own brand */
+  ownBrand: boolean
 }
 
 export type KindStorePrice = {
@@ -119,6 +126,8 @@ export type KindStorePrice = {
   usual: KindPrice
   /** The lowest price of the kind at this store in the window; null when none */
   cheapest: KindPrice | null
+  /** The lowest price of the chain's own brands of the kind in the window; null when none */
+  ownBrand: KindPrice | null
 }
 
 export type KindPrices = {
@@ -301,9 +310,12 @@ export type TripReportLine = {
   previousSameStore: { date: string; unitPrice: number | null; changePct: number } | null
   /** The cheapest of the line's kind (or product) at another store, recently */
   bestElsewhere: {
+    /** What it was compared with (shared/comparisons.ts) */
+    compared: Comparison
     store: string
     date: string
     product: string
+    brand: string | null
     sameProduct: boolean
     normalizedPrice: number
     diffPct: number

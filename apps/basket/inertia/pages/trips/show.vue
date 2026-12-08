@@ -59,6 +59,15 @@ watch(
 const reportByPurchase = computed(
   () => new Map<number, TripReportLine>((props.report?.lines ?? []).map((l) => [l.purchaseId, l]))
 )
+/** "12% cheaper at Cadoro, its own brand Consiglia": what the line was compared with */
+function cheaperElsewhere(best: NonNullable<TripReportLine['bestElsewhere']>) {
+  const at = `${best.diffPct}% cheaper at ${best.store}`
+  if (best.sameProduct) return at
+  if (best.compared === 'own_brand') return `${at}, its own brand ${best.brand ?? best.product}`
+  if (best.compared === 'brand') return `${at}, another size`
+  return `${at}: ${[best.brand, best.product].filter(Boolean).join(' ')}`
+}
+
 const total = computed(() => props.trip.totalAmount ?? (props.trip.itemsTotal || null))
 const totalMismatch = computed(
   () =>
@@ -196,8 +205,7 @@ function save() {
                 v-if="(reportByPurchase.get(p.id)!.bestElsewhere?.diffPct ?? 0) > 0"
                 class="text-price-up"
               >
-                {{ reportByPurchase.get(p.id)!.bestElsewhere!.diffPct }}% cheaper at
-                {{ reportByPurchase.get(p.id)!.bestElsewhere!.store }}
+                {{ cheaperElsewhere(reportByPurchase.get(p.id)!.bestElsewhere!) }}
               </span>
             </div>
             <div v-else-if="!p.productId" class="text-sm text-warning">

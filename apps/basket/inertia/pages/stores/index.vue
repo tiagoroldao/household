@@ -78,6 +78,9 @@ function add() {
             <div class="text-sm text-muted-foreground">
               {{ [s.chain, s.location].filter(Boolean).join(' · ') }}
             </div>
+            <div v-if="s.chainOwnBrands.length" class="text-sm text-muted-foreground">
+              Own brand: {{ s.chainOwnBrands.join(', ') }}
+            </div>
             <p v-if="s.chainNotes" class="mt-1 text-sm whitespace-pre-line text-muted-foreground">
               {{ s.chainNotes }}
             </p>

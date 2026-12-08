@@ -23,6 +23,9 @@ _Avoid_: type, group, generic product.
 
 **Chain** (`chains`): the brand a store belongs to ("Emisfero"); its branches print the same receipts. It scopes receipt names, and keeps **chain notes**: how its receipts print things ("repeated items print as separate lines"), for whoever reads the next one.
 
+**Own brand**: a supermarket's own brand (Selex at Emisfero, Consiglia at Cadoro), listed on its **chain** (`chains.own_brands`; one brand may belong to several chains). An own-brand product is compared with the other chains' own brands of its kind, not with other brands (ADR 0007).
+_Avoid_: private label, store brand (in code).
+
 **Receipt name** (`receipt_names`): what a text printed on receipts means at a **chain** (or at a store with no chain): a Product, and a **note** for what the receipt doesn't say ("XXL = size 7"). Learnt when lines are saved; matching a line against its chain's receipt names is how Basket recognises it the next time. A receipt name is never repointed silently: a line that contradicts it is a **conflict**, resolved by the user, then an explicit **override**.
 _Avoid_: alias (for receipt texts), mapping.
 
@@ -33,7 +36,7 @@ _Avoid_: list alone in code (ambiguous with arrays).
 
 **Normalised price**: what was paid per kg, per litre or per piece (`shared/unit_prices.ts`), after discounts. Every price comparison uses it.
 
-**Price report**: for a Trip, each line's change since the last purchase of that product at the same store, and the best price seen at another store recently.
+**Price report**: for a Trip, each line's change since the last purchase of that product at the same store, and the best price seen at another store recently, among what the line **compares with**: the other chains' own brands, the same brand (when the kind's brand matters), any product of the kind, or the product itself (`shared/comparisons.ts`).
 
 **Access token**: a member's secret for an MCP client, shown once when created, revocable. Sent as a bearer token or in the URL (`/mcp/<token>`).
 

@@ -1,7 +1,15 @@
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import Product from '#models/product'
+import Chain from '#models/chain'
 import { CHEAPEST_WINDOW_DAYS, normalizedPrice, pctChange, round } from '#shared/unit_prices'
+import {
+  comparesWith,
+  comparisonFor,
+  isOwnBrandAt,
+  ownBrandsOf,
+  type OwnBrands,
+} from '#shared/comparisons'
 import type {
   KindPrice,
   KindPrices,
@@ -30,10 +38,16 @@ import { getShoppingList } from '#services/shopping_lists'
 
 type ObservationQuery = ReturnType<typeof db.from>
 
+/** A purchase with what comparisons need: its product's brand, its store's chain */
+type Observation = PriceObservation & { brand: string | null; chainId: number | null }
+
+/** Each chain's own brands (shared/comparisons.ts) */
+async function ownBrands(): Promise<OwnBrands> {
+  return ownBrandsOf(await Chain.all())
+}
+
 /** Purchases matching `where`, oldest first, with their normalised price */
-async function observationsWhere(
-  where: (q: ObservationQuery) => void
-): Promise<PriceObservation[]> {
+async function observationsWhere(where: (q: ObservationQuery) => void): Promise<Observation[]> {
   const query = db
     .from('purchases')
     .join('trips', 'trips.id', 'purchases.trip_id')
@@ -51,12 +65,14 @@ async function observationsWhere(
       'purchases.raw_text',
       'products.id as product_id',
       'products.name as product_name',
+      'products.brand',
       'products.size_value',
       'products.size_unit',
       'trips.id as trip_id',
       'trips.date',
       'trips.store_id',
-      'stores.name as store_name'
+      'stores.name as store_name',
+      'stores.chain_id'
     )
   where(query)
   const rows = await query
@@ -82,12 +98,14 @@ async function observationsWhere(
       normalizedPrice: n.value,
       per: n.per,
       onPromo: r.discount > 0,
+      brand: r.brand,
+      chainId: r.chain_id,
     }
   })
 }
 
 /** Every purchase of a product, oldest first, with its normalised price */
-export async function observations(productId: number): Promise<PriceObservation[]> {
+export async function observations(productId: number): Promise<Observation[]> {
   await Product.findOrFail(productId)
   return observationsWhere((q) => q.where('purchases.product_id', productId))
 }
@@ -134,8 +152,9 @@ export async function productPrices(productId: number): Promise<ProductPrices> {
 }
 
 /**
- * A kind's prices at each store: the usual (latest) purchase there, and
- * the cheapest in the last CHEAPEST_WINDOW_DAYS, on the kind's basis.
+ * A kind's prices at each store: the usual (latest) purchase there, the
+ * cheapest in the last CHEAPEST_WINDOW_DAYS, and the cheapest of the
+ * chain's own brands in that window, on the kind's basis.
  */
 export async function kindPrices(
   kindId: number,
@@ -144,28 +163,32 @@ export async function kindPrices(
   const kind = await getKind(kindId)
   const all = await kindObservations(kind)
   const obs = all.filter((o) => o.storeId !== null)
+  const own = await ownBrands()
+  const isOwn = (o: Observation) => isOwnBrandAt(o.brand, o.chainId, own)
   const products = await Product.query().where('kind_id', kindId).orderBy('name').orderBy('brand')
-  const brands = new Map(products.map((p) => [p.id, p.brand]))
   const since = today.minus({ days: CHEAPEST_WINDOW_DAYS }).toISODate()!
   const until = today.toISODate()!
-  const price = (o: PriceObservation): KindPrice => ({
+  const price = (o: Observation): KindPrice => ({
     productId: o.productId,
     product: o.product,
-    brand: brands.get(o.productId) ?? null,
+    brand: o.brand,
     normalizedPrice: o.normalizedPrice,
     unitPrice: o.unitPrice,
     date: o.date,
     onPromo: o.onPromo,
+    ownBrand: isOwn(o),
   })
   const stores: KindStorePrice[] = [...groupBy(obs, (o) => o.storeId!).values()]
     .map((list) => {
       const recent = list.filter((o) => o.date >= since && o.date <= until)
       const cheapest = cheapestOf(recent)
+      const ownBrand = cheapestOf(recent.filter(isOwn))
       return {
         storeId: list[0].storeId!,
         storeName: list[0].storeName ?? 'Unknown store',
         usual: price(list[list.length - 1]),
         cheapest: cheapest ? price(cheapest) : null,
+        ownBrand: ownBrand ? price(ownBrand) : null,
       }
     })
     .sort(
@@ -193,8 +216,9 @@ export async function kindPrices(
 
 /**
  * For each line of a Trip: the change since the last purchase of the
- * product at the same store, and the cheapest of its kind (or of the
- * product, without a kind) at another store in the previous `withinDays`
+ * product at the same store, and the cheapest of what it compares with
+ * (shared/comparisons.ts: other chains' own brands, the same brand, the
+ * kind, or the product) at another store in the previous `withinDays`
  * days; plus what buying that instead could have saved.
  */
 export async function tripPriceReport(
@@ -203,6 +227,7 @@ export async function tripPriceReport(
 ): Promise<TripPriceReport> {
   const trip = await getTrip(tripId)
   const cutoff = DateTime.fromISO(trip.date).minus({ days: withinDays }).toISODate()!
+  const own = await ownBrands()
   const lines: TripReportLine[] = []
   for (const p of trip.purchases) {
     if (p.productId === null) continue
@@ -216,11 +241,12 @@ export async function tripPriceReport(
       )
       .pop()
     const product = await Product.query().where('id', p.productId).preload('kind').firstOrFail()
-    const comparedByKind = product.kind && product.kind.basis === me.per
-    const candidates = comparedByKind ? await kindObservations(product.kind) : obs
+    const compared = comparisonFor(product, me.per, own)
+    const candidates = compared === 'product' ? obs : await kindObservations(product.kind!)
     const best = cheapestOf(
       candidates.filter(
         (o) =>
+          comparesWith(compared, product, o, own) &&
           o.storeId !== null &&
           o.storeId !== trip.storeId &&
           o.date >= cutoff &&
@@ -245,9 +271,11 @@ export async function tripPriceReport(
         : null,
       bestElsewhere: best
         ? {
+            compared,
             store: best.storeName ?? 'Unknown store',
             date: best.date,
             product: best.product,
+            brand: best.brand,
             sameProduct: best.productId === p.productId,
             normalizedPrice: best.normalizedPrice,
             diffPct: pctChange(me.normalizedPrice, best.normalizedPrice),

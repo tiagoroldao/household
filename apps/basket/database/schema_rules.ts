@@ -7,5 +7,6 @@ import { type SchemaRules } from '@adonisjs/lucid/types/schema_generator'
 export default {
   columns: {
     aliases: { tsType: 'string[]', decorators: [{ name: '@column' }] },
+    own_brands: { tsType: 'string[]', decorators: [{ name: '@column' }] },
   },
 } satisfies SchemaRules
