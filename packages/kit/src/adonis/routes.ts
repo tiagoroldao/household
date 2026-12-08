@@ -48,12 +48,14 @@ export function householdRoutes(
     const actor = token ? await verifyAccessToken(token) : null
     const challenge = `Bearer resource_metadata="${config.appUrl}${metadataPath}"`
     if (!actor) {
+      note(ctx, { refused: token ? 'token not valid here' : 'no token' })
       return ctx.response
         .status(401)
         .header('WWW-Authenticate', challenge)
         .json({ jsonrpc: '2.0', error: { code: -32001, message: 'Unauthorized' }, id: null })
     }
     if (!canRead(actor, config.appId)) {
+      note(ctx, { refused: `no ${config.appId}:read scope`, client: actor.clientId })
       return ctx.response
         .status(403)
         .header(
@@ -67,8 +69,8 @@ export function householdRoutes(
   }
 
   const mcp = (ctx: HttpContext) => serveMcp(ctx, app)
-  router.any('/mcp', mcp).use(bearer)
-  router.any('/mcp/:token', mcp).use(bearer)
+  router.any('/mcp', mcp).use(logMcp).use(bearer)
+  router.any('/mcp/:token', mcp).use(logMcp).use(bearer)
 
   /** Link summaries for programs (bearer) and for the app's own pages (session) */
   router
@@ -86,6 +88,80 @@ export function householdRoutes(
     router.get('/auth/callback', callback)
     router.post('/auth/logout', logout)
   }
+}
+
+/**
+ * One log line per MCP request, to see what a client sends and what it
+ * gets back: methods, tool names, status, errors, timing, user agent.
+ * Never arguments or results (a private app's data), nor the URL (a
+ * personal token may be its last segment).
+ */
+type McpNote = {
+  refused?: string
+  client?: string | null
+  errors?: string[]
+}
+const notes = new WeakMap<HttpContext, McpNote>()
+
+function note(ctx: HttpContext, value: McpNote) {
+  notes.set(ctx, { ...notes.get(ctx), ...value })
+}
+
+async function logMcp(ctx: HttpContext, next: NextFn) {
+  const started = performance.now()
+  try {
+    await next()
+  } finally {
+    const { request, response } = ctx
+    const raw = response.response
+    const n = notes.get(ctx) ?? {}
+    ctx.logger.info(
+      {
+        http: request.method(),
+        status: raw.headersSent ? raw.statusCode : response.getStatus(),
+        ms: Math.round(performance.now() - started),
+        rpc: describeRpc(request.body()),
+        client: n.client ?? ctx.actor?.clientId ?? undefined,
+        via: ctx.actor?.via,
+        refused: n.refused,
+        errors: n.errors?.length ? n.errors : undefined,
+        protocol: request.header('mcp-protocol-version'),
+        accept: request.header('accept'),
+        ua: request.header('user-agent'),
+      },
+      'MCP request'
+    )
+  }
+}
+
+/** "initialize", "tools/call search_entries", one per message of a batch */
+function describeRpc(body: unknown): string[] {
+  const messages = Array.isArray(body) ? body : [body]
+  return messages.map((m) => {
+    if (!m || typeof m !== 'object') return '?'
+    const { method, params } = m as { method?: unknown; params?: { name?: unknown } }
+    const name = method === 'tools/call' && typeof params?.name === 'string' ? ` ${params.name}` : ''
+    return `${typeof method === 'string' ? method : '?'}${name}`
+  })
+}
+
+/** Protocol errors and tool errors in a JSON-RPC response body, shortened */
+function rpcErrors(body: string): string[] {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(body)
+  } catch {
+    return []
+  }
+  const short = (text: string) => (text.length > 300 ? `${text.slice(0, 300)}…` : text)
+  return (Array.isArray(parsed) ? parsed : [parsed]).flatMap((m: any) => {
+    if (m?.error) return [short(`${m.error.code}: ${m.error.message}`)]
+    if (m?.result?.isError) {
+      const text = m.result.content?.find((c: any) => c?.type === 'text')?.text
+      return [short(`tool: ${typeof text === 'string' ? text : 'error'}`)]
+    }
+    return []
+  })
 }
 
 /**
@@ -107,6 +183,7 @@ export async function serveMcp(ctx: HttpContext, app: HouseholdApp) {
   })
   // The transport writes to the raw Node response itself
   const res = response.response
+  captureErrors(ctx, res)
   const closed = new Promise<void>((resolve) => res.once('close', () => resolve()))
   try {
     await server.connect(transport)
@@ -116,4 +193,28 @@ export async function serveMcp(ctx: HttpContext, app: HouseholdApp) {
     await transport.close()
     await server.close()
   }
+}
+
+/** Keep a copy of the response body (JSON, small) to log its errors */
+function captureErrors(ctx: HttpContext, res: HttpContext['response']['response']) {
+  const chunks: Buffer[] = []
+  const keep = (chunk: unknown, encoding?: unknown) => {
+    if (chunk === undefined || chunk === null || typeof chunk === 'function') return
+    chunks.push(
+      Buffer.isBuffer(chunk)
+        ? chunk
+        : Buffer.from(String(chunk), typeof encoding === 'string' ? (encoding as BufferEncoding) : 'utf8')
+    )
+  }
+  const write = res.write.bind(res)
+  const end = res.end.bind(res)
+  res.write = ((chunk: any, ...rest: any[]) => {
+    keep(chunk, rest[0])
+    return write(chunk, ...rest)
+  }) as typeof res.write
+  res.end = ((chunk?: any, ...rest: any[]) => {
+    keep(chunk, rest[0])
+    note(ctx, { errors: rpcErrors(Buffer.concat(chunks).toString('utf8')) })
+    return end(chunk, ...rest)
+  }) as typeof res.end
 }
