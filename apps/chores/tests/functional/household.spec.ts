@@ -22,9 +22,12 @@ test.group('Household standard', (group) => {
     response.assertStatus(401)
     assert.include(
       response.header('www-authenticate'),
-      'resource_metadata="http://localhost:3361/.well-known/oauth-protected-resource"'
+      'resource_metadata="http://localhost:3361/.well-known/oauth-protected-resource/mcp"'
     )
-    const metadata = await client.get('/.well-known/oauth-protected-resource')
+    const metadata = await client.get('/.well-known/oauth-protected-resource/mcp')
+    assert.equal(metadata.body().resource, 'http://localhost:3361/mcp')
+    const root = await client.get('/.well-known/oauth-protected-resource')
+    assert.equal(root.body().resource, 'http://localhost:3361')
     assert.deepEqual(metadata.body().authorization_servers, ['http://hub.test'])
   })
 

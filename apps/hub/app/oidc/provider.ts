@@ -7,6 +7,7 @@ import { signingKeys } from '#services/keys'
 import { accountClaims } from '#services/people'
 import { appForResource, isHubResource } from '#services/apps'
 import { learningClient } from '#services/clients'
+import { canonicalResources } from '#oidc/resources'
 
 /**
  * The household's OAuth 2.1 / OpenID Connect provider
@@ -187,6 +188,11 @@ export function oidcProvider() {
       ) {
         return ctx.redirect(`/clients/${encodeURIComponent(clientId)}/redirect?${ctx.querystring}`)
       }
+      return next()
+    })
+    // An app is one resource, by its origin or its MCP endpoint (#oidc/resources)
+    provider.use(async (ctx, next) => {
+      await canonicalResources(ctx)
       return next()
     })
     // Signing out (from any app) ends the hub's own session too, or the next

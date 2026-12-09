@@ -28,10 +28,16 @@ export function householdRoutes(
     router.get('/.well-known/household-app.json', ({ response }) => response.json(app.manifest()))
   }
 
-  const metadata = ({ response }: HttpContext) => {
+  /**
+   * RFC 9728: the document at `…/oauth-protected-resource/mcp` describes
+   * `<app>/mcp`. MCP clients name the app by the URL they found here, so
+   * each answers its own; the hub takes either as the app (one audience).
+   */
+  const metadata = ({ request, response }: HttpContext) => {
     const config = householdConfig()
+    const path = request.url().slice(metadataPath.length)
     return response.json({
-      resource: config.appUrl,
+      resource: `${config.appUrl}${path}`,
       authorization_servers: [config.hubUrl],
       scopes_supported: [`${config.appId}:read`, `${config.appId}:write`],
       bearer_methods_supported: ['header'],
@@ -47,7 +53,8 @@ export function householdRoutes(
     const header = ctx.request.header('authorization') ?? ''
     const token = ctx.params.token ?? (header.startsWith('Bearer ') ? header.slice(7).trim() : '')
     const actor = token ? await verifyAccessToken(token) : null
-    const challenge = `Bearer resource_metadata="${config.appUrl}${metadataPath}"`
+    const described = ctx.request.url().startsWith('/mcp') ? '/mcp' : ''
+    const challenge = `Bearer resource_metadata="${config.appUrl}${metadataPath}${described}"`
     if (!actor) {
       note(ctx, { refused: token ? 'token not valid here' : 'no token' })
       return ctx.response

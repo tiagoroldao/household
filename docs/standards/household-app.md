@@ -94,13 +94,13 @@ An app's MCP endpoint, and its link summary endpoint, accept `Authorization: Bea
 
 For clients that can only take a URL, the token may also be the last path segment: `/mcp/<token>`. Treat such a URL as a password.
 
-Without a valid token, answer `401` with `WWW-Authenticate: Bearer resource_metadata="<base URL>/.well-known/oauth-protected-resource"`, and serve that document (RFC 9728):
+Without a valid token, answer `401` with `WWW-Authenticate: Bearer resource_metadata="<base URL>/.well-known/oauth-protected-resource/mcp"` (on the MCP endpoint; elsewhere without `/mcp`), and serve that document (RFC 9728). Its `resource` is the URL it describes: the base URL at `…/oauth-protected-resource`, `<base URL>/mcp` at `…/oauth-protected-resource/mcp`:
 
 ```json
 { "resource": "https://basket.example.com", "authorization_servers": ["https://hub.example.com"], "scopes_supported": ["basket:read", "basket:write"], "bearer_methods_supported": ["header"] }
 ```
 
-MCP clients follow it to the hub and send the member through sign-in and consent (authorization code with PKCE, `resource` = the app's resource). The hub doesn't offer dynamic client registration: a household is private, so an admin registers each client in the hub, and the client is configured with the client id (and secret) the hub showed. An app needs nothing for this: it only checks tokens.
+MCP clients follow it to the hub and send the member through sign-in and consent (authorization code with PKCE, `resource` = the app's resource). The hub takes the app's base URL and anything under it (`…/mcp`) as the same resource, at every step: a client may connect with one and refresh with the other. The hub doesn't offer dynamic client registration: a household is private, so an admin registers each client in the hub, and the client is configured with the client id (and secret) the hub showed. An app needs nothing for this: it only checks tokens.
 
 ### 5.3 Web pages
 

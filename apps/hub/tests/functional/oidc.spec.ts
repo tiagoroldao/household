@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { test } from '@japa/runner'
 import { decodeJwt } from 'jose'
 import testUtils from '@adonisjs/core/services/test_utils'
+import db from '@adonisjs/lucid/services/db'
 import { listConnections } from '#services/grants'
 import { type AuthMethod, registerClient, removeClient } from '#services/clients'
 import { app, member } from '#tests/helpers/fixtures'
@@ -243,6 +244,100 @@ test.group('OpenID Connect', (group) => {
     assert.deepEqual(connections[0].access, [
       { app: 'basket', appName: 'Basket', scopes: ['basket:read'] },
     ])
+  })
+
+  test('an app is one resource, by its origin or its MCP endpoint', async ({ assert }) => {
+    // MCP clients connect with the endpoint and refresh with the metadata's origin
+    const { account, password } = await member()
+    await app('basket')
+    const client = await addClient('none')
+    const { verifier, challenge } = pkce()
+    const browser = new Browser()
+    const toLogin = await browser.follow(
+      authorizeUrl(client.client_id, challenge, 'http://basket.test/mcp', 'basket:read')
+    )
+    const afterLogin = await browser.follow(`${interactionPath(toLogin.location)}/login`, {
+      method: 'POST',
+      form: { email: account.email, password },
+    })
+    const done = await browser.follow(`${interactionPath(afterLogin.location)}/consent`, {
+      method: 'POST',
+      form: { 'access[http://basket.test]': 'read' },
+    })
+    const exchanged = await tokenRequest(client, {
+      grant_type: 'authorization_code',
+      code: new URL(done.location!).searchParams.get('code')!,
+      redirect_uri: REDIRECT,
+      code_verifier: verifier,
+      resource: 'http://basket.test/mcp',
+    })
+    assert.equal(exchanged.status, 200)
+    assert.equal(decodeJwt(exchanged.body.access_token).aud, 'http://basket.test')
+
+    let refreshToken = exchanged.body.refresh_token
+    for (const resource of [
+      'http://basket.test',
+      'http://basket.test/mcp',
+      'http://basket.test/',
+    ]) {
+      const refreshed = await tokenRequest(client, {
+        grant_type: 'refresh_token',
+        refresh_token: refreshToken,
+        resource,
+      })
+      assert.equal(refreshed.status, 200, `${resource}: ${JSON.stringify(refreshed.body)}`)
+      assert.equal(decodeJwt(refreshed.body.access_token).aud, 'http://basket.test')
+      refreshToken = refreshed.body.refresh_token ?? refreshToken
+    }
+  })
+
+  test('a refresh token issued for an MCP endpoint refreshes by the origin', async ({ assert }) => {
+    const { account, password } = await member()
+    await app('basket')
+    const client = await addClient()
+    const tokens = await connect(
+      client,
+      { email: account.email, password },
+      'http://basket.test',
+      'read'
+    )
+    // As the hub issued them before an app's resources became one
+    const row = await db
+      .from('oidc_payloads')
+      .where({ type: 'RefreshToken', id: tokens.refresh_token })
+      .first()
+    const payload = { ...JSON.parse(row.payload), resource: 'http://basket.test/mcp' }
+    await db
+      .from('oidc_payloads')
+      .where({ type: 'RefreshToken', id: tokens.refresh_token })
+      .update({ payload: JSON.stringify(payload) })
+
+    const refreshed = await tokenRequest(client, {
+      grant_type: 'refresh_token',
+      refresh_token: tokens.refresh_token,
+      resource: 'http://basket.test',
+    })
+    assert.equal(refreshed.status, 200, JSON.stringify(refreshed.body))
+    assert.equal(decodeJwt(refreshed.body.access_token).aud, 'http://basket.test')
+  })
+
+  test('a refresh token is still only for its own app', async ({ assert }) => {
+    const { account, password } = await member()
+    await app('basket')
+    await app('chores')
+    const client = await addClient()
+    const tokens = await connect(
+      client,
+      { email: account.email, password },
+      'http://basket.test',
+      'read'
+    )
+    const refreshed = await tokenRequest(client, {
+      grant_type: 'refresh_token',
+      refresh_token: tokens.refresh_token,
+      resource: 'http://chores.test/mcp',
+    })
+    assert.equal(refreshed.body.error, 'invalid_target')
   })
 
   test("private apps aren't pre-selected", async ({ assert }) => {
