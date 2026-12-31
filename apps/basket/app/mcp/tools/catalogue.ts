@@ -105,7 +105,7 @@ export function registerCatalogueTools(server: McpServer) {
     {
       annotations: { readOnlyHint: true },
       description:
-        "For raw receipt lines: receiptName = what the text means at this store's chain (use it, and follow its note); elsewhere = the same text at other chains (hints); candidates = fuzzy product matches. Use before saving a receipt; pass storeId.",
+        "For raw receipt lines: receiptName = what the text means at this store's chain (use it, and follow its note); ambiguous = the text can mean any of these products there, so receiptName is null: choose one from the receipt, their notes and lastPrice, and ask the user unless that clearly settles it, never just take the first; elsewhere = the same text at other chains (hints); candidates = fuzzy product matches. Use before saving a receipt; pass storeId.",
       inputSchema: { lines: z.array(z.string()).min(1), storeId: id().optional() },
     },
     handler(({ lines, storeId }) => matchReceiptLines(lines, storeId))
@@ -116,13 +116,26 @@ export function registerCatalogueTools(server: McpServer) {
     {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       description:
-        "Record what a text printed on receipts means at a store's chain: the product, and a note for what the receipt doesn't say (e.g. 'XXL = size 7'). Use when the user explains a line. If the text already means another product there, nothing changes and a conflict is returned: confirm with the user, then call again with override: true.",
+        "Record what a text printed on receipts means at a store's chain: the product, and a note for what the receipt doesn't say (e.g. 'XXL = size 7'). Use when the user explains a line. If the text already means another product there, nothing changes and a conflict is returned: ask the user, then call again with override: true (it only means this one) or alsoMeans: true (it can mean either; give each product a note on how to tell it apart). For a text that varies from receipt to receipt (a weight or price printed in it), pass pattern: true and put * where it varies.",
       inputSchema: {
         storeId: id().describe('Any store of the chain'),
-        text: z.string().min(1).describe('As printed on the receipt'),
+        text: z
+          .string()
+          .min(1)
+          .describe(
+            "As printed on the receipt; with pattern, * stands for any whole words or none: 'PANE T. 0 MANTOVANA *'"
+          ),
         productId: id(),
         note: z.string().nullish().describe('Replaces the note; null clears it'),
-        override: z.boolean().optional(),
+        pattern: z.boolean().optional().describe('* in the text stands for any words'),
+        override: z
+          .boolean()
+          .optional()
+          .describe('After the user confirmed: this product replaces every other meaning'),
+        alsoMeans: z
+          .boolean()
+          .optional()
+          .describe('After the user confirmed: add this product to what the text can mean'),
       },
     },
     handler((args) => setReceiptName(args))
@@ -133,7 +146,7 @@ export function registerCatalogueTools(server: McpServer) {
     {
       annotations: { readOnlyHint: true },
       description:
-        "Receipt names (text as printed -> product, with notes) at a store's chain, or of a product.",
+        "Receipt names (text as printed, or a pattern -> product, with notes; alsoMeans lists the other products of an ambiguous text) at a store's chain, or of a product.",
       inputSchema: { storeId: id().optional(), productId: id().optional() },
     },
     handler((args) => listReceiptNames(args))

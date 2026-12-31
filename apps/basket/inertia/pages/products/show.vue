@@ -169,6 +169,9 @@ function merge(duplicate: ProductRow) {
             <div class="text-sm text-muted-foreground">
               {{ r.where }}<span v-if="r.note"> · {{ r.note }}</span>
             </div>
+            <div v-if="r.alsoMeans.length" class="text-sm text-muted-foreground">
+              Can also mean {{ r.alsoMeans.map((m) => m.productName).join(', ') }}
+            </div>
           </div>
         </ListRow>
       </List>

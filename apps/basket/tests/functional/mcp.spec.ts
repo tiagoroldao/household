@@ -306,11 +306,14 @@ test.group('MCP: receipt names', (group) => {
       {
         text: 'MUT.B.DRY XXL PAMP',
         where: 'Emisfero',
-        current: {
-          productId: size7.id,
-          productName: 'Baby Dry nappies, size 7',
-          note: 'XXL = size 7',
-        },
+        knownAs: { text: 'MUT.B.DRY XXL PAMP', pattern: false },
+        current: [
+          {
+            productId: size7.id,
+            productName: 'Baby Dry nappies, size 7',
+            note: 'XXL = size 7',
+          },
+        ],
         proposed: { productId: size5.id, productName: 'Baby Dry nappies, size 5' },
       },
     ])
@@ -390,6 +393,189 @@ test.group('MCP: receipt names', (group) => {
     assert.deepEqual(
       names.data.map((r: { text: string }) => r.text),
       ['MUT.BABY DRY PAMPERS']
+    )
+  })
+
+  test('an ambiguous text gives its meanings, not an answer', async ({ client, assert }) => {
+    const { token, emisfero, size5, size7, trip } = await setup()
+    const text = 'MUT.BABY DRY'
+    const name = { storeId: emisfero.id, text }
+    await callTool(client, token, 'save_parsed_receipt', {
+      tripId: trip.id,
+      items: [{ rawText: text, productId: size5.id, lineTotal: 14.9 }],
+    })
+    const added = await callTool(client, token, 'set_receipt_name', {
+      ...name,
+      productId: size7.id,
+      note: 'size 7, about 18 EUR',
+      alsoMeans: true,
+    })
+    assert.equal(added.data.status, 'created')
+    assert.deepEqual(added.data.receiptName.alsoMeans, [
+      { productId: size5.id, productName: 'Baby Dry nappies, size 5' },
+    ])
+
+    const match = await callTool(client, token, 'match_receipt_lines', {
+      lines: [text],
+      storeId: emisfero.id,
+    })
+    assert.isNull(match.data[0].receiptName)
+    assert.deepEqual(match.data[0].ambiguous, [
+      {
+        productId: size5.id,
+        productName: 'Baby Dry nappies, size 5',
+        note: null,
+        lastPrice: { unitPrice: 14.9, unit: 'pcs', date: '2037-03-02' },
+      },
+      {
+        productId: size7.id,
+        productName: 'Baby Dry nappies, size 7',
+        note: 'size 7, about 18 EUR',
+        lastPrice: null,
+      },
+    ])
+  })
+
+  test('an ambiguous line waits for its product, then takes any of its meanings', async ({
+    client,
+    assert,
+  }) => {
+    const { token, emisfero, size5, size7, trip } = await setup()
+    const name = { storeId: emisfero.id, text: 'MUT.BABY DRY' }
+    await callTool(client, token, 'set_receipt_name', { ...name, productId: size5.id })
+    await callTool(client, token, 'set_receipt_name', {
+      ...name,
+      productId: size7.id,
+      alsoMeans: true,
+    })
+    const saved = await callTool(client, token, 'save_parsed_receipt', {
+      tripId: trip.id,
+      items: [
+        { rawText: 'MUT.BABY DRY', lineTotal: 18 },
+        { rawText: 'MUT.BABY DRY', productId: size5.id, lineTotal: 14.9 },
+        { rawText: 'PANE', lineTotal: 2 },
+      ],
+    })
+    assert.deepEqual(saved.data.receiptNameConflicts, [])
+    assert.lengthOf(saved.data.ambiguousLines, 1)
+    const [open] = saved.data.ambiguousLines
+    assert.equal(open.text, 'MUT.BABY DRY')
+    assert.deepEqual(
+      open.meanings.map((m: { productId: number }) => m.productId),
+      [size5.id, size7.id]
+    )
+
+    const linked = await callTool(client, token, 'update_purchase', {
+      purchaseId: open.purchaseId,
+      productId: size7.id,
+    })
+    assert.equal(linked.data.purchase.productId, size7.id)
+    assert.equal(linked.data.receiptName.status, 'unchanged')
+    const names = await callTool(client, token, 'list_receipt_names', { storeId: emisfero.id })
+    assert.lengthOf(names.data, 2)
+  })
+
+  test('a third product is still a conflict; override leaves one meaning', async ({
+    client,
+    assert,
+  }) => {
+    const { token, emisfero, size5, size7 } = await setup()
+    const size6 = await createProduct({ name: 'Baby Dry nappies, size 6', brand: 'Pampers' })
+    const name = { storeId: emisfero.id, text: 'MUT.BABY DRY' }
+    await callTool(client, token, 'set_receipt_name', { ...name, productId: size5.id })
+    await callTool(client, token, 'set_receipt_name', {
+      ...name,
+      productId: size7.id,
+      note: 'size 7',
+      alsoMeans: true,
+    })
+    const refused = await callTool(client, token, 'set_receipt_name', {
+      ...name,
+      productId: size6.id,
+    })
+    assert.equal(refused.data.status, 'conflict')
+    assert.lengthOf(refused.data.conflict.current, 2)
+
+    const only = await callTool(client, token, 'set_receipt_name', {
+      ...name,
+      productId: size7.id,
+      override: true,
+    })
+    assert.equal(only.data.status, 'overridden')
+    const names = await callTool(client, token, 'list_receipt_names', { storeId: emisfero.id })
+    assert.lengthOf(names.data, 1)
+    assert.include(names.data[0], { productId: size7.id, note: 'size 7' })
+  })
+
+  test('a pattern recognises a text whose weight changes, and replaces what it covers', async ({
+    client,
+    assert,
+  }) => {
+    const { token, emisfero, size5: other, trip } = await setup()
+    const bread = await createProduct({ name: 'Mantovana bread' })
+    const first = 'PANE T. 0 MANTOVANA 0.213kg NETTO x EUR 3.99/kg'
+    await callTool(client, token, 'save_parsed_receipt', {
+      tripId: trip.id,
+      items: [{ rawText: first, productId: bread.id, lineTotal: 0.85 }],
+    })
+    const pattern = { storeId: emisfero.id, text: 'PANE T. * MANTOVANA *', pattern: true }
+    const set = await callTool(client, token, 'set_receipt_name', {
+      ...pattern,
+      productId: bread.id,
+    })
+    assert.equal(set.data.status, 'created')
+    assert.deepEqual(set.data.replaced, [first])
+
+    const next = 'PANE T. O MANTOVANA 0.138kg NETTO x EUR 4.10/kg'
+    const match = await callTool(client, token, 'match_receipt_lines', {
+      lines: [next],
+      storeId: emisfero.id,
+    })
+    assert.include(match.data[0].receiptName, { productId: bread.id, pattern: true })
+
+    // A line it covers is not learnt again; another product is a conflict with it
+    const saved = await callTool(client, token, 'save_parsed_receipt', {
+      tripId: trip.id,
+      items: [
+        { rawText: next, productId: bread.id, lineTotal: 0.57 },
+        { rawText: next, productId: other.id, lineTotal: 0.57 },
+      ],
+    })
+    assert.lengthOf(saved.data.receiptNameConflicts, 1)
+    assert.deepEqual(saved.data.receiptNameConflicts[0].knownAs, {
+      text: pattern.text,
+      pattern: true,
+    })
+    const names = await callTool(client, token, 'list_receipt_names', { storeId: emisfero.id })
+    assert.deepEqual(
+      names.data.map((r: { text: string }) => r.text),
+      [pattern.text]
+    )
+  })
+
+  test('the exact text wins over a pattern, and a longer pattern over a shorter', async ({
+    client,
+    assert,
+  }) => {
+    const { token, emisfero, size5: a, size7: b } = await setup()
+    const c = await createProduct({ name: 'Milk bread' })
+    const set = (text: string, productId: number, pattern: boolean) =>
+      callTool(client, token, 'set_receipt_name', {
+        storeId: emisfero.id,
+        text,
+        productId,
+        pattern,
+      })
+    await set('PANE *', a.id, true)
+    await set('PANE AL LATTE *', b.id, true)
+    await set('PANE AL LATTE BIO', c.id, false)
+    const match = await callTool(client, token, 'match_receipt_lines', {
+      lines: ['PANE COMUNE', 'PANE AL LATTE 0.5kg', 'PANE AL LATTE BIO'],
+      storeId: emisfero.id,
+    })
+    assert.deepEqual(
+      match.data.map((m: { receiptName: { productId: number } }) => m.receiptName.productId),
+      [a.id, b.id, c.id]
     )
   })
 })

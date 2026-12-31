@@ -72,7 +72,7 @@ export function registerTripTools(server: McpServer) {
     {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       description:
-        "Fix one saved receipt line (re-link it to another product, correct a weight or price). The unit price follows a new quantity or total unless given. Re-linking updates the text's receipt name at the chain; if it means another product there, the result has a conflict and the receipt name is unchanged unless overrideReceiptName is set.",
+        "Fix one saved receipt line (re-link it to another product, correct a weight or price). The unit price follows a new quantity or total unless given. Also how an ambiguous line gets its product once the user says which it is. Re-linking teaches the text's receipt name at the chain; if it means only other products there, the result has a conflict and the receipt name is unchanged: overrideReceiptName replaces them, set_receipt_name with alsoMeans adds this one.",
       inputSchema: {
         purchaseId: id(),
         productId: id().nullish(),

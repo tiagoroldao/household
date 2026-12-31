@@ -26,7 +26,8 @@ _Avoid_: type, group, generic product.
 **Own brand**: a supermarket's own brand (Selex at Emisfero, Consiglia at Cadoro), listed on its **chain** (`chains.own_brands`; one brand may belong to several chains). An own-brand product is compared with the other chains' own brands of its kind, not with other brands (ADR 0007).
 _Avoid_: private label, store brand (in code).
 
-**Receipt name** (`receipt_names`): what a text printed on receipts means at a **chain** (or at a store with no chain): a Product, and a **note** for what the receipt doesn't say ("XXL = size 7"). Learnt when lines are saved; matching a line against its chain's receipt names is how Basket recognises it the next time. A receipt name is never repointed silently: a line that contradicts it is a **conflict**, resolved by the user, then an explicit **override**.
+**Receipt name** (`receipt_names`): what a text printed on receipts means at a **chain** (or at a store with no chain): a Product, and a **note** for what the receipt doesn't say ("XXL = size 7"). Learnt when lines are saved; matching a line against its chain's receipt names is how Basket recognises it the next time. A receipt name is never repointed silently: a line that contradicts it is a **conflict**, resolved by the user, then an explicit **override**, or added as another meaning.
+A text with several meanings at a chain is **ambiguous**: each line must be told apart, and stays without a Product until it is. A **pattern** is a receipt name whose `*` stands for any words, for texts that vary ("PANE T. 0 MANTOVANA *") (ADR 0009).
 _Avoid_: alias (for receipt texts), mapping.
 
 **Alias**: for a Store, a name its receipt header prints; for a Product, a search word ("latte", "milk").

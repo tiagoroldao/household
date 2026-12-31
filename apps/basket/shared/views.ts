@@ -68,21 +68,41 @@ export type ReceiptNameView = {
   /** The chain, or the store's name when it has no chain */
   where: string
   text: string
+  /** `*` in the text stands for any words */
+  pattern: boolean
   productId: number
   productName: string
   note: string | null
+  /** The other products the same text can mean there: it is ambiguous */
+  alsoMeans: { productId: number; productName: string }[]
 }
 
-/** A receipt name that already means another product: left unchanged */
+/** One of the products an ambiguous text can mean, with what helps to choose */
+export type ReceiptNameMeaning = {
+  productId: number
+  productName: string
+  note: string | null
+  /** The latest paid at this chain, per piece or per kg / l before discount */
+  lastPrice: { unitPrice: number; unit: PurchaseUnit; date: string } | null
+}
+
+/** A text that already means something else: left unchanged */
 export type ReceiptNameConflict = {
   text: string
   where: string
-  current: { productId: number; productName: string; note: string | null }
+  /** The receipt name that covers the text: the same text, or a pattern */
+  knownAs: { text: string; pattern: boolean }
+  current: { productId: number; productName: string; note: string | null }[]
   proposed: { productId: number; productName: string }
 }
 
 export type ReceiptNameResult =
-  | { status: 'created' | 'unchanged' | 'updated' | 'overridden'; receiptName: ReceiptNameView }
+  | {
+      status: 'created' | 'unchanged' | 'updated' | 'overridden'
+      receiptName: ReceiptNameView
+      /** Exact texts a new pattern covers, now removed */
+      replaced?: string[]
+    }
   | { status: 'conflict'; conflict: ReceiptNameConflict }
 
 // ---------- kinds ----------
@@ -160,6 +180,8 @@ export type ReceiptLineMatch = {
   line: string
   /** What this text means at the store's chain: the answer, note included */
   receiptName: ReceiptNameView | null
+  /** The products it can mean there when there are several: one must be chosen */
+  ambiguous: ReceiptNameMeaning[]
   /** The same text at other chains: hints only */
   elsewhere: ReceiptNameView[]
   candidates: {

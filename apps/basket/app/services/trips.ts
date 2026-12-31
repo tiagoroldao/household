@@ -20,7 +20,7 @@ import type {
 } from '#shared/views'
 import { isoDate, purchaseView, receiptView, uriFor } from '#services/views'
 import { createProduct, definedOnly, type ProductInput } from '#services/catalogue'
-import { setReceiptName } from '#services/receipt_names'
+import { learnReceiptName } from '#services/receipt_names'
 import { deleteReceiptFile } from '#services/receipt_images'
 
 /**
@@ -248,11 +248,11 @@ export async function recordPurchases(
         createdProducts.push(product)
       }
       if (productId !== null && item.rawText && storeId !== null) {
-        const learnt = await setReceiptName(
+        const learnt = await learnReceiptName(
           { storeId, text: item.rawText, productId, override: item.overrideReceiptName },
           { client: trx }
         )
-        if (learnt.status === 'conflict') receiptNameConflicts.push(learnt.conflict)
+        if (learnt?.status === 'conflict') receiptNameConflicts.push(learnt.conflict)
       }
       const quantity = item.quantity ?? 1
       const discount = item.discount ?? 0
@@ -308,7 +308,7 @@ export async function updatePurchase(
   const relinked = 'productId' in changes || 'rawText' in changes
   const { storeId } = await Trip.findOrFail(purchase.tripId)
   if (relinked && purchase.productId && purchase.rawText && storeId) {
-    receiptName = await setReceiptName({
+    receiptName = await learnReceiptName({
       storeId,
       text: purchase.rawText,
       productId: purchase.productId,

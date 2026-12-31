@@ -43,7 +43,7 @@ Many models and sessions write to the same Basket. Follow these rules so the dat
 ## Receipt lines
 
 - rawText is the line exactly as printed. lineTotal is what was paid, after discounts; a discount printed under an item is folded into it (discount field), not saved as a line.
-- The same text printed on several lines is the same item bought several times: save one line, quantity = the count, lineTotal = the sum. Different texts are never combined.
+- The same text printed on several lines at the same price is usually the same item bought several times: save one line, quantity = the count, lineTotal = the sum. Keep the lines apart when the text is ambiguous (unless you know they are the same product) or when their unit prices differ without a discount to explain it: they may be different products. Different texts are never combined.
 - Loose and counter goods (meat, cheese, fruit) are compared per kg: unit "kg" with the weight as quantity. If the receipt doesn't print the weight, ask the user; if they don't know, save it as 1 piece, and never invent a weight.
 - Keep lines with no product value (bags, deposits) so the lines add up to the total, as a "Shopping bag" or similar Household product.
 - The lines must add up to the printed total. If they don't, say so rather than adjusting a line to fit.
@@ -57,15 +57,21 @@ Many models and sessions write to the same Basket. Follow these rules so the dat
 ## Receipt names
 
 - A receipt name is what a text printed at a chain means: a product, and a note for what the receipt doesn't print. match_receipt_lines returns it as receiptName: trust it, and follow its note.
+- Some texts can mean several products (the same text for nappies in size 5 and size 7). match_receipt_lines then returns no receiptName, and lists the products under ambiguous. Never take one because it is first or was bought last. Decide which one this line is:
+  1. Compare what the receipt prints (size, weight, unit price) with each meaning's note and lastPrice. If exactly one fits clearly, use it, and say in your report how you decided. A price alone settles it only when the meanings' prices are far apart.
+  2. Otherwise ask the user, naming the options: "MUT.BABY DRY 14.90: size 5 or size 7?".
+  3. Until they answer, save the line without a product (no productId, no newProduct). It comes back in ambiguousLines; link it with update_purchase.
+- When you learn that a known text can also mean another product, add it with set_receipt_name and alsoMeans: true, and give every meaning a note that tells it apart on the next receipt ("size 7, about 18 EUR"). If a text is too vague to be listed (a price band covering any bread), say so in its note.
+- A text that changes from receipt to receipt (a weight or price printed in the line) needs a pattern: set_receipt_name with pattern: true and * where it varies, e.g. "PANE T. 0 MANTOVANA *". * stands for any whole words, or none. Keep every word that identifies the product, and never use * to hide a size or variant. A pattern replaces the exact texts of that product it covers.
 - When the user explains a line ("XXL is size 7"), record it with set_receipt_name and a note, so no later session has to ask again.
-- A conflict (a text that already means another product at this chain) is never resolved silently: show the user both, ask which is right, then fix the line or override.
+- A conflict (a text that already means another product at this chain) is never resolved silently: show the user both, ask which is right, or whether it can be both; then fix the line, override, or add the meaning with alsoMeans. If knownAs is a pattern, pass its text with pattern: true.
 
 ## What to clarify with the user
 
 Questions cost the user time; wrong data costs every later comparison. Ask what changes the data, in this order, and nothing else:
 
 1. Money: prices or quantities you can't read, and lines that don't add up to the printed total.
-2. Identity, when it decides the kind: which variant a line is (size 5 or 7, light or full-fat), whether two texts are the same product, the brand when the kind's brand matters, and whether the brand matters when that isn't decided yet.
+2. Identity, when it decides the kind: which product an ambiguous line is, which variant a line is (size 5 or 7, light or full-fat), whether two texts are the same product, the brand when the kind's brand matters, and whether the brand matters when that isn't decided yet.
 3. Comparability: weights of loose and counter goods, package sizes, counts in multipacks (nappies, kitchen roll).
 4. Not worth asking: the brand when it doesn't matter, categories, how a product is named. Leave unknown fields empty; never guess to avoid a question.
 

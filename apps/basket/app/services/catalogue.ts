@@ -232,7 +232,7 @@ export async function mergeProducts(intoId: number, fromId: number) {
 
 /**
  * For each receipt line: what it means at the store's chain (the answer,
- * with its note), the same text at other chains (hints), and fuzzy product
+ * with its note, or the meanings to choose from), the same text at other chains (hints), and fuzzy product
  * candidates by name, aliases and receipt names.
  */
 export async function matchReceiptLines(

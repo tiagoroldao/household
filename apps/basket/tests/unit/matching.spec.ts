@@ -1,5 +1,13 @@
 import { test } from '@japa/runner'
-import { hasAlias, normalize, productScore, similarity, tokens } from '#shared/matching'
+import {
+  hasAlias,
+  matchesPattern,
+  normalize,
+  patternKey,
+  productScore,
+  similarity,
+  tokens,
+} from '#shared/matching'
 
 test.group('Matching: text', () => {
   test('normalises case, accents and punctuation', ({ assert }) => {
@@ -20,6 +28,28 @@ test.group('Matching: text', () => {
   test('short prefixes do not match', ({ assert }) => {
     // "gr" is under three characters: no prefix match with "granarolo"
     assert.equal(similarity('gr', 'granarolo'), 0)
+  })
+})
+
+test.group('Matching: patterns', () => {
+  const fits = (pattern: string, text: string) =>
+    matchesPattern(patternKey(pattern)!, normalize(text))
+
+  test('* stands for any whole words, or none', ({ assert }) => {
+    assert.isTrue(fits('PANE T. 0 MANTOVANA *', 'PANE T. 0 MANTOVANA 0.213kg NETTO x EUR 3.99/kg'))
+    assert.isTrue(fits('PANE T. 0 MANTOVANA *', 'pane t.0 mantovana'))
+    assert.isTrue(fits('PANE * MANTOVANA *', 'PANE T. O MANTOVANA 0.138kg'))
+    assert.isTrue(fits('* MANTOVANA', 'PANE MANTOVANA'))
+    assert.isFalse(fits('CAROTE*', 'CAROTENE'))
+    assert.isFalse(fits('PANE T. 0 MANTOVANA *', 'PANE TIPO 0 AL LATTE 0.9kg'))
+    assert.isFalse(fits('PANE * PANE', 'PANE'))
+  })
+
+  test('a pattern needs a * and a word to hold on to', ({ assert }) => {
+    assert.isNull(patternKey('PANE'))
+    assert.isNull(patternKey('*'))
+    assert.isNull(patternKey('T. *'))
+    assert.equal(patternKey('PANE ** T.0*'), 'pane * t 0 *')
   })
 })
 

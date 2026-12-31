@@ -40,6 +40,45 @@ export function similarity(a: string, b: string): number {
   return hits / Math.max(ta.length, tb.length)
 }
 
+/**
+ * The key of a receipt name pattern: its text normalised, with `*` kept as
+ * a word of its own, standing for any number of whole words (or none).
+ * Null when it has no `*`, or no word of three characters to hold on to.
+ */
+export function patternKey(text: string): string | null {
+  if (!text.includes('*')) return null
+  const parts = text.split('*').map(normalize)
+  if (!parts.some((part) => part.split(' ').some((word) => word.length >= 3))) return null
+  return parts
+    .join(' * ')
+    .replace(/\* (?: ?\* ?)+/g, '* ')
+    .trim()
+}
+
+/** Whether a receipt name's key is a pattern: normalised text never has a `*` */
+export function isPatternKey(key: string): boolean {
+  return key.includes('*')
+}
+
+/** Whether a line's normalised text fits a pattern's key */
+export function matchesPattern(key: string, normalizedText: string): boolean {
+  const words = normalizedText.split(' ').filter(Boolean)
+  const parts = key.split('*').map((part) => part.split(' ').filter(Boolean))
+  const startsAt = (part: string[], at: number) => part.every((word, i) => words[at + i] === word)
+  const first = parts[0]
+  const last = parts[parts.length - 1]
+  const end = words.length - last.length
+  if (first.length > end || !startsAt(first, 0) || !startsAt(last, end)) return false
+  // Each middle part at its earliest place after the one before
+  let at = first.length
+  for (const part of parts.slice(1, -1)) {
+    while (at + part.length <= end && !startsAt(part, at)) at++
+    if (at + part.length > end) return false
+    at += part.length
+  }
+  return true
+}
+
 export interface Matchable {
   name: string
   brand?: string | null

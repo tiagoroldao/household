@@ -31,7 +31,11 @@ export const productInput = z.object({
 
 export const purchaseInput = z.object({
   rawText: z.string().describe('Line text exactly as printed on the receipt'),
-  productId: id().nullish().describe('Existing product id, if matched'),
+  productId: id()
+    .nullish()
+    .describe(
+      'Existing product id, if matched. Leave it and newProduct out while an ambiguous line is undecided'
+    ),
   newProduct: productInput
     .nullish()
     .describe('Create a new product for this line (when no productId)'),
@@ -52,6 +56,6 @@ export const purchaseInput = z.object({
     .boolean()
     .optional()
     .describe(
-      "Only after the user confirmed it: repoint this text's receipt name at the chain when it means another product"
+      'Only after the user confirmed it: this product replaces everything the text meant at the chain. If it can mean both, use set_receipt_name with alsoMeans instead'
     ),
 })

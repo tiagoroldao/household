@@ -72,7 +72,7 @@ export function registerReceiptTools(server: McpServer) {
     {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       description:
-        "Store the parsed lines of a receipt (or of a trip without photo), set the trip's store/date/total, mark the receipt parsed, tick bought items off the trip's shopping list, and return a price report (rises vs last time, cheaper elsewhere). Pass receiptId, or tripId when the user shared the receipt directly in the chat.",
+        "Store the parsed lines of a receipt (or of a trip without photo), set the trip's store/date/total, mark the receipt parsed, tick bought items off the trip's shopping list, and return a price report (rises vs last time, cheaper elsewhere). ambiguousLines in the result are lines saved without a product whose text can mean several: ask the user, then link them with update_purchase. Pass receiptId, or tripId when the user shared the receipt directly in the chat.",
       inputSchema: {
         receiptId: id().optional(),
         tripId: id().optional(),
